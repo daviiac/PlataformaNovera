@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Novera · Desafio dos 21 dias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/event.css">
+</head>
+<body class="ev-page">
+  <header class="ev-nav">
+    <a class="brand" href="/"><span class="brand-mark">N</span><span class="brand-text"><strong>NOVERA</strong><span>ACADEMY</span></span></a>
+    <nav class="ev-nav-links" aria-label="Seções do desafio">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#regras">Regras</a>
+      <a href="#calendario">Calendário</a>
+    </nav>
+    <a class="ev-back" href="/">← Voltar ao início</a>
+  </header>
+
+  <main id="ev-open" hidden>
+    <section class="ev-hero">
+      <div class="ev-hero-in">
+        <div class="ev-hero-text">
+          <div class="split-badges">
+            <span class="split-new"><span class="split-new-ping"></span>Novidade chegando</span>
+            <span class="ev-urgent">⚡ Vagas limitadas</span>
+          </div>
+          <h1 class="ev-title"><span class="ev-title-top">Desafio dos</span><span class="ev-title-main"><span class="ev-21">21</span><span class="ev-title-days">dias</span></span></h1>
+          <p class="ev-lead"><strong>Adquira seu passaporte</strong> para o evento mais esperado: <span class="split-gold">21 dias de imersão no inglês</span>.</p>
+          <div class="ev-count-wrap" id="ev-count-wrap">
+            <span class="ev-count-label" id="ev-count-label"></span>
+            <div class="ev-count" id="ev-count"></div>
+          </div>
+          <div class="ev-progress" id="ev-progress" hidden>
+            <div class="ev-progress-head"><strong id="ev-progress-day"></strong><span id="ev-progress-left"></span></div>
+            <div class="ev-progress-bar"><span id="ev-progress-fill"></span></div>
+          </div>
+          <div class="ev-hero-ctas">
+            <button class="ev-btn ev-btn-glow" type="button" id="ev-apply-hero">🎟️ Garantir meu passaporte <span class="arrow">→</span></button>
+          </div>
+          <span class="ev-hurry">🔥 Corre! As vagas são limitadas.</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="ev-ticker" aria-hidden="true"><div class="ev-ticker-track" id="ev-ticker"></div></div>
+
+    <section class="ev-section" id="como-funciona" aria-labelledby="ev-steps-title">
+      <span class="ev-kicker">Como funciona</span>
+      <h2 class="ev-h2" id="ev-steps-title">Como funciona o Desafio de 21 dias?</h2>
+      <ol class="ev-steps ev-steps-2">
+        <li class="ev-step">
+          <span class="ev-step-icon" aria-hidden="true">🎯</span>
+          <h3>Atividades do desafio</h3>
+          <p>Após garantir seu Passaporte 21 Dias, você entrará em uma verdadeira experiência de imersão em inglês! Durante 21 dias, terá acesso a desafios diários envolvendo conversação, jogos, atividades práticas e muito mais. O objetivo é colocar o inglês em movimento e transformar o aprendizado em parte da sua rotina!</p>
+        </li>
+        <li class="ev-step">
+          <span class="ev-step-icon" aria-hidden="true">📝</span>
+          <h3>Registro e pontuação</h3>
+          <p>Cada atividade realizada será registrada automaticamente pelo sistema. Para contabilizar os pontos, é fundamental concluir a atividade por completo. Atividades iniciadas, mas não finalizadas, não serão consideradas como um dia cumprido.</p>
+          <p class="ev-step-time">🕖 As tarefas diárias estarão disponíveis das <strong>07h00 às 23h59</strong> de cada dia.</p>
+        </li>
+      </ol>
+
+      <div class="ev-score">
+        <h3 class="ev-score-title"><span class="ev-score-num">3</span>Como funciona a pontuação?</h3>
+        <ul class="ev-points">
+          <li class="ev-point"><span class="ev-point-icon" aria-hidden="true">✅</span><strong class="ev-point-val">1 ponto</strong><h4>Tarefa do dia</h4><p>Complete a atividade diária dentro do prazo estabelecido.</p></li>
+          <li class="ev-point"><span class="ev-point-icon" aria-hidden="true">⏱️</span><strong class="ev-point-val">0,5 ponto</strong><h4>Tarefa atrasada</h4><p>Perdeu algum dia? Sem problemas! Você ainda poderá realizar a atividade, mas receberá metade da pontuação, e ela será identificada no sistema como atrasada.</p></li>
+          <li class="ev-point"><span class="ev-point-icon" aria-hidden="true">😮</span><strong class="ev-point-val">2 pontos</strong><h4>Tarefa surpresa</h4><p>As tarefas surpresas já estarão programadas no calendário, mas o desafio será revelado apenas no grupo do WhatsApp. Fique atento: você terá um prazo reduzido para cumprir cada missão!</p></li>
+          <li class="ev-point"><span class="ev-point-icon" aria-hidden="true">🗣️</span><strong class="ev-point-val">3 pontos por encontro</strong><h4>Encontro de conversação</h4><p>Participe dos encontros oficiais de conversação e coloque seu inglês em prática com outros participantes.</p></li>
+          <li class="ev-point"><span class="ev-point-icon" aria-hidden="true">💬</span><strong class="ev-point-val">3 pontos por encontro</strong><h4>Conversação extra</h4><p>Quer praticar ainda mais? Você poderá organizar encontros extras com outros participantes, em qualquer dia e horário!</p></li>
+        </ul>
+        <div class="ev-validate">
+          <h4>Para validar a pontuação da conversação extra, será necessário:</h4>
+          <ul>
+            <li>Ter pelo menos 3 participantes na sala (você + outras duas pessoas).</li>
+            <li>Manter a conversação por, no mínimo, 30 minutos.</li>
+            <li>Registrar o encontro no aplicativo, anexando uma foto do horário de início e outra do horário de encerramento.</li>
+          </ul>
+        </div>
+        <p class="ev-remember">💜 <strong>Lembre-se:</strong> cada atividade é uma oportunidade de praticar, evoluir e acumular pontos. Sua participação e consistência farão toda a diferença ao longo dos 21 dias!</p>
+      </div>
+    </section>
+
+    <section class="ev-section" id="regras" aria-labelledby="ev-rules-title">
+      <span class="ev-kicker">Regras</span>
+      <h2 class="ev-h2" id="ev-rules-title">Regras do desafio</h2>
+      <ol class="ev-rules" id="ev-rules"></ol>
+    </section>
+
+    <section class="ev-section" id="calendario" aria-labelledby="ev-journey-title">
+      <span class="ev-kicker">Calendário</span>
+      <h2 class="ev-h2" id="ev-journey-title">Sua jornada de 21 dias</h2>
+      <p class="ev-sub" id="ev-journey-sub"></p>
+      <ol class="ev-journey" id="ev-journey"></ol>
+    </section>
+
+    <section class="ev-final" aria-labelledby="ev-final-title">
+      <div class="ev-final-in">
+        <span class="ev-urgent">⚡ Vagas limitadas</span>
+        <h2 class="ev-h2" id="ev-final-title">Corre, são vagas limitadas!</h2>
+        <p class="ev-sub">Não fique de fora do evento mais esperado: 21 dias de imersão no inglês com a Novera.</p>
+        <div class="ev-count-wrap" id="ev-final-count-wrap">
+          <span class="ev-count-label">Faltam</span>
+          <div class="ev-count" id="ev-final-count"></div>
+        </div>
+        <button class="ev-btn ev-btn-glow" type="button" id="ev-apply-final">🎟️ Garantir meu passaporte <span class="arrow">→</span></button>
+      </div>
+    </section>
+
+    <footer class="ev-foot">Novera Academy · Desafio dos 21 dias</footer>
+  </main>
+
+  <main class="ev-closed" id="ev-closed" hidden>
+    <section class="ev-card">
+      <h1 class="ev-title"><span class="ev-title-top">Desafio dos</span><span class="ev-title-main"><span class="ev-21">21</span><span class="ev-title-days">dias</span></span></h1>
+      <p class="muted">O desafio não está aberto agora. Fique de olho: quando abrir, ele aparece na tela inicial.</p>
+      <p><a class="ev-btn ev-btn-purple" href="/">Ir para a plataforma <span class="arrow">→</span></a></p>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/home-split.js"></script>
+  <script src="/js/desafio.js"></script>
+</body>
+</html>

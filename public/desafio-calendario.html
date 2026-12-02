@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Novera · Calendário do Desafio dos 21 dias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/event.css">
+</head>
+<body class="ev-page ev-cal-page">
+  <header class="ev-nav">
+    <a class="brand" href="/"><span class="brand-mark">N</span><span class="brand-text"><strong>NOVERA</strong><span>ACADEMY</span></span></a>
+    <a class="ev-back" href="/desafio">← Voltar ao desafio</a>
+  </header>
+
+  <main id="cal-open" class="ev-cal" hidden>
+    <section class="ev-cal-head">
+      <div class="split-badges">
+        <span class="split-new"><span class="split-new-ping"></span>Passaporte garantido</span>
+        <span class="ev-urgent">🧪 Tela de teste</span>
+      </div>
+      <h1 class="ev-title"><span class="ev-title-top">Desafio dos</span><span class="ev-title-main"><span class="ev-21">21</span><span class="ev-title-days">dias</span></span></h1>
+      <p class="ev-cal-period" id="cal-period"></p>
+      <div class="ev-count-wrap" id="cal-count-wrap">
+        <span class="ev-count-label" id="cal-count-label"></span>
+        <div class="ev-count" id="cal-count"></div>
+      </div>
+    </section>
+
+    <div class="ev-cal-level" id="cal-level" role="status" hidden></div>
+
+    <div class="ev-cal-body">
+      <aside class="ev-cal-side" aria-label="Legenda e atalhos do desafio">
+        <div class="ev-cal-card">
+          <strong class="ev-cal-card-title">Legenda e pontos</strong>
+          <ul class="ev-cal-legend">
+            <li><span class="ev-chip ev-chip-link">🔗 Atividade do dia</span><em>1 ponto</em></li>
+            <li><span class="ev-chip ev-chip-late">⏱️ Atrasada</span><em>0,5 ponto</em></li>
+            <li><span class="ev-chip ev-chip-surprise">😮 Surpresa</span><em>2 pontos</em></li>
+            <li><span class="ev-chip ev-chip-meet">🗣️ Encontro 10h</span><em>3 pontos</em></li>
+            <li><span class="ev-chip ev-chip-extra">💬 Encontro extra</span><em>3 pontos</em></li>
+          </ul>
+        </div>
+
+        <div class="ev-cal-card ev-cal-card-extra">
+          <strong class="ev-cal-card-title">💬 Encontros extras</strong>
+          <ul class="ev-cal-rules">
+            <li>Pelo menos 3 participantes na sala.</li>
+            <li>No mínimo 30 minutos de conversa.</li>
+            <li>Foto do início e do fim registradas no aplicativo.</li>
+          </ul>
+        </div>
+
+        <button class="ev-cal-card ev-cal-card-late" type="button" id="cal-late">
+          <span class="ev-cal-card-icon" aria-hidden="true">⏰</span>
+          <strong>Você está atrasado e quer recuperar pontos?</strong>
+          <span>Então faça essa atividade extra →</span>
+        </button>
+      </aside>
+
+      <section class="ev-cal-main" aria-labelledby="cal-title">
+        <h2 class="ev-cal-title" id="cal-title">January</h2>
+        <div class="ev-cal-week" aria-hidden="true">
+          <span>Sunday</span><span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span><span>Saturday</span>
+        </div>
+        <ol class="ev-cal-grid" id="cal-grid"></ol>
+        <p class="ev-cal-note" id="cal-note" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <main class="ev-closed" id="cal-closed" hidden>
+    <section class="ev-card">
+      <h1 class="ev-title"><span class="ev-title-top">Desafio dos</span><span class="ev-title-main"><span class="ev-21">21</span><span class="ev-title-days">dias</span></span></h1>
+      <p class="muted">O desafio não está aberto agora. Fique de olho: quando abrir, ele aparece na tela inicial.</p>
+      <p><a class="ev-btn ev-btn-purple" href="/">Ir para a plataforma <span class="arrow">→</span></a></p>
+    </section>
+  </main>
+
+  <dialog class="ev-cal-dialog" id="cal-video" aria-labelledby="cal-video-title">
+    <div class="ev-cal-dialog-head">
+      <h2 id="cal-video-title">Boas-vindas · Explicação do desafio</h2>
+      <button class="ev-cal-x" type="button" id="cal-video-close" aria-label="Fechar">✕</button>
+    </div>
+    <video class="ev-cal-video" id="cal-video-player" controls playsinline preload="metadata" hidden></video>
+    <p class="ev-cal-empty" id="cal-video-empty">O vídeo de boas-vindas ainda não foi enviado.</p>
+    <form class="ev-cal-upload" id="cal-upload" hidden>
+      <strong>Enviar o vídeo de boas-vindas <small>(só o administrador vê isto)</small></strong>
+      <input type="file" id="cal-upload-file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" required>
+      <div class="ev-cal-upload-actions">
+        <button class="ev-btn ev-btn-glow" type="submit" id="cal-upload-send">⬆️ Enviar vídeo</button>
+        <button class="ev-btn ev-cal-remove" type="button" id="cal-upload-remove" hidden>Remover vídeo</button>
+      </div>
+      <p class="ev-cal-upload-status" id="cal-upload-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/home-split.js"></script>
+  <script src="/js/desafio-nivel.js"></script>
+  <script src="/js/desafio-calendario.js"></script>
+</body>
+</html>

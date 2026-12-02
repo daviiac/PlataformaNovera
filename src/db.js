@@ -138,7 +138,7 @@ const SCHEMA = `
  */
 const TABLES = ['users', 'sessions', 'placement_results', 'modules', 'materials', 'auth_attempts', 'activities',
   'activity_attempts', 'activity_progress', 'level_changes', 'homework_files', 'lesson_links', 'app_schema',
-  'homework_uploads', 'homework_reviews', 'notifications'];
+  'homework_uploads', 'homework_reviews', 'notifications', 'app_settings'];
 const LOCKDOWN = [
   ...TABLES.map((t) => `ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`),
   `DO $$
@@ -219,6 +219,13 @@ const MIGRATIONS = [
      read_at    TIMESTAMPTZ
    )`,
   'CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read_at, created_at DESC)',
+  // Configurações gerais (ex.: Desafio dos 21 dias): uma linha por chave, valor em JSON.
+  `CREATE TABLE IF NOT EXISTS app_settings (
+     key        TEXT        PRIMARY KEY,
+     value      JSONB       NOT NULL,
+     updated_by INTEGER     REFERENCES users(id) ON DELETE SET NULL,
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
   // Respostas já dadas, para o aluno continuar de onde parou.
   'ALTER TABLE activity_progress ADD COLUMN IF NOT EXISTS state JSONB',
   `DO $$

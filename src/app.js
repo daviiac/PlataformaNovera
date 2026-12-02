@@ -134,6 +134,10 @@ app.use('/api/placement', require('./routes/placement'));
 app.use('/api/tracks', require('./routes/tracks'));
 app.use('/api/materials', require('./routes/materials'));
 app.use('/api/activities', require('./routes/activities'));
+// Desafio dos 21 dias (tela dividida da tela inicial): público só leitura; ajustes só no Painel Admin.
+const challengeRoutes = require('./routes/challenge');
+app.use('/api/event', challengeRoutes.publicRouter);
+app.use('/api/admin/challenge', challengeRoutes.adminRouter);
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/teacher', require('./routes/teacher'));
 app.use('/api/homework', require('./routes/homework'));
@@ -152,6 +156,7 @@ app.get(['/admin', '/admin.html'], adminPage('admin.html'));
 app.get('/admin/admin.js', adminPage('admin.js'));
 app.get('/admin/admin-activities.js', adminPage('admin-activities.js'));
 app.get('/admin/admin-lessons.js', adminPage('admin-lessons.js'));
+app.get('/admin/admin-challenge.js', adminPage('admin-challenge.js'));
 
 // Controle Professor(a): página e script entregues só ao professor(a) e ao administrador.
 const teacherPage = (file) => (req, res) => {

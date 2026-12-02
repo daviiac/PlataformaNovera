@@ -1,0 +1,860 @@
+/* Desafio dos 21 dias — tela inicial dividida e página do evento (identidade roxa Novera).
+   Tudo aqui usa o prefixo .split / .ev para não encostar no visual da plataforma. */
+:root {
+  --ev-purple: #8a1fff;
+  --ev-purple-2: #b56dff;
+  --ev-purple-deep: #3d0099;
+  --ev-glow: rgba(160, 70, 255, 0.75);
+  --ev-gold: #ffd84d;
+  --ev-ink: #1e1240;
+  --ev-muted: #5d5280;
+  --ev-line: #e4dcf7;
+  --ev-paper: #f7f4ff;
+  /* fundo escuro e esfumaçado (azul-ardósia quase preto), com luz suave nos cantos */
+  --ev-geo:
+    radial-gradient(60% 70% at 85% 10%, rgba(120, 150, 170, 0.32), transparent 60%),
+    radial-gradient(70% 80% at 10% 100%, rgba(40, 70, 90, 0.5), transparent 60%),
+    linear-gradient(160deg, #16222c 0%, #0b1118 60%, #070a0f 100%);
+  --ev-vivid: #b44dff;
+  --ev-glass: rgba(255, 255, 255, 0.05);
+  --ev-glass-line: rgba(255, 255, 255, 0.28);
+  --split-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ================================================================ peças em comum (folha e página) */
+
+/* Título: "DESAFIO DOS" fino em cima, o 21 roxo vivo e forte, contornado de branco, e "DIAS" branco */
+.ev-title { margin: 0; display: flex; flex-direction: column; align-items: flex-start; text-transform: uppercase; color: #fff; }
+.ev-title-top { font-size: clamp(1rem, 1.6vw, 1.35rem); font-weight: 400; letter-spacing: 0.32em; color: rgba(255, 255, 255, 0.85); }
+.ev-title-main { position: relative; display: flex; align-items: flex-end; gap: 0.7rem; margin-top: 0.4rem; animation: ev-zap-hit 2.8s infinite; }
+.ev-21 {
+  position: relative; z-index: 2;
+  display: inline-block; font-size: clamp(5.5rem, 9vw, 8.5rem); font-weight: 800; line-height: 0.82; letter-spacing: -0.04em;
+  padding-right: 0.06em; transform-origin: left bottom;
+  color: var(--ev-vivid);
+  -webkit-text-stroke: 3px #fff; paint-order: stroke fill;
+  text-shadow: 0 0 18px rgba(180, 77, 255, 0.95), 0 0 46px rgba(180, 77, 255, 0.7), 0 0 90px rgba(180, 77, 255, 0.4);
+  animation: ev-21-pop 0.8s var(--split-ease) 0.15s both;
+  transition: transform 0.45s var(--split-ease);
+}
+@keyframes ev-21-pop { from { scale: 0.55; opacity: 0; } to { scale: 1; opacity: 1; } }
+.ev-title-days {
+  position: relative; z-index: 2;
+  font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: 0.04em; padding-bottom: 0.2em;
+  color: #fff; text-shadow: 0 0 16px rgba(255, 255, 255, 0.45), 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Choque: raios brancos descem do topo, acertam o "21 dias", que treme e solta um clarão */
+.ev-zap { position: absolute; inset: 0; pointer-events: none; }
+.ev-zap-flash {
+  position: absolute; z-index: 0; left: 40%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.22) 35%, transparent 65%);
+  opacity: 0; animation: ev-zap-flash 2.8s infinite;
+}
+.ev-zap-ring {
+  position: absolute; z-index: 1; left: 40%; top: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%;
+  border: 2px solid #fff; opacity: 0; animation: ev-zap-ring 2.8s infinite;
+}
+.ev-zap-bolt {
+  position: absolute; z-index: 3; bottom: 62%; width: 110px; height: 140px; overflow: visible;
+  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px rgba(255, 255, 255, 0.7));
+}
+.ev-zap-bolt-1 { left: -24px; }
+.ev-zap-bolt-2 { right: -16px; }
+.ev-zap-bolt path {
+  fill: none; stroke: #fff; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round;
+  stroke-dasharray: 320; stroke-dashoffset: 320; opacity: 0; animation: ev-zap 2.8s infinite;
+}
+.ev-zap-bolt path.is-branch { stroke-width: 2; }
+.ev-zap-bolt-2 path { animation-delay: 1.4s; }
+@keyframes ev-zap {
+  0% { stroke-dashoffset: 320; opacity: 1; }
+  9% { stroke-dashoffset: 0; opacity: 1; }
+  12% { opacity: 0.2; }
+  14% { opacity: 1; }
+  22%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes ev-zap-hit {
+  0%, 8%, 26%, 50%, 58%, 76%, 100% { translate: 0 0; rotate: 0deg; }
+  10%, 60% { translate: -5px 3px; rotate: -1.5deg; }
+  13%, 63% { translate: 5px -2px; rotate: 1.5deg; }
+  16%, 66% { translate: -3px 1px; rotate: 0deg; }
+  20%, 70% { translate: 2px 0; }
+}
+@keyframes ev-zap-flash {
+  0%, 8%, 50%, 58% { opacity: 0; transform: scale(0.6); }
+  10%, 60% { opacity: 1; transform: scale(1); }
+  28%, 78% { opacity: 0; transform: scale(1.3); }
+  100% { opacity: 0; }
+}
+@keyframes ev-zap-ring {
+  0%, 9%, 50%, 59% { opacity: 0; transform: scale(0.4); }
+  11%, 61% { opacity: 0.9; }
+  32%, 82% { opacity: 0; transform: scale(2.2); }
+  100% { opacity: 0; }
+}
+
+/* Cronômetro em caixinhas de vidro */
+.ev-count-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.ev-count-label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #dcc2ff; }
+.ev-count { display: flex; gap: 0.6rem; }
+/* "hidden" sempre esconde, mesmo nos blocos que usam flex/grid */
+.split [hidden], .ev-page [hidden] { display: none !important; }
+.ev-count-box {
+  min-width: 4.6rem; padding: 0.7rem 0.5rem 0.55rem; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--ev-glass); border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.ev-count-box strong { font-size: 2.1rem; font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.ev-count-box span { margin-top: 0.35rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
+
+/* Urgência */
+/* Pílulas de vidro: contorno fino claro sobre o fundo escuro */
+.ev-urgent, .split-new {
+  display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.95rem; border-radius: 999px;
+  background: var(--ev-glass); border: 1px solid var(--ev-glass-line); color: #fff;
+  font-weight: 500; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.ev-hurry { font-weight: 600; color: #dcc2ff; font-size: 0.98rem; }
+
+/* Selo "Novidade chegando": pílula de vidro com um ponto roxo pulsando */
+.split-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.split-new { position: relative; overflow: hidden; animation: ev-glass-pulse 2.2s ease-out infinite; }
+@keyframes ev-glass-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(180, 77, 255, 0.55); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(180, 77, 255, 0); }
+}
+.split-new::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-130%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.25) 50%, transparent 70%);
+  animation: ev-shine 2.6s ease-in-out infinite;
+}
+.split-new-ping { position: relative; width: 9px; height: 9px; border-radius: 50%; background: var(--ev-vivid); flex-shrink: 0; }
+.split-new-ping::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ev-vivid);
+  animation: split-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes split-ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes split-new-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 216, 77, 0.65), 0 8px 24px -8px rgba(255, 190, 60, 0.8); }
+  70% { box-shadow: 0 0 0 14px rgba(255, 216, 77, 0), 0 8px 24px -8px rgba(255, 190, 60, 0.8); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 216, 77, 0), 0 8px 24px -8px rgba(255, 190, 60, 0.8); }
+}
+@keyframes ev-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* ================================================================ tela dividida: duas folhas
+   A folha do evento fica POR CIMA (com sombra e a ponta dobrada) e a folha da Novera Academy
+   fica POR BAIXO, translúcida, deixando ver um pouco a tela de login da plataforma. */
+@property --sheet { syntax: '<length-percentage>'; inherits: true; initial-value: 54vw; }
+@property --curl { syntax: '<length>'; inherits: true; initial-value: 72px; }
+
+html.split-open, html.split-open body { overflow: hidden; }
+
+.split {
+  --sheet: 54vw; --gap: 18px;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden;
+  animation: split-in 0.55s var(--split-ease);
+  transition: --sheet 0.8s var(--split-ease);
+}
+.split.is-leaving { animation: split-out 0.38s ease forwards; }
+@keyframes split-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes split-out { to { opacity: 0; } }
+
+.split-side {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  border: 0; margin: 0; padding: 0; background: none; font: inherit; color: #fff; text-align: left; cursor: pointer;
+}
+.split-side:disabled { cursor: default; }
+.split-side:focus-visible { outline: none; }
+.split-side:focus-visible .split-cta { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ---------- Folha de baixo: Novera Academy (translúcida, a tela de login aparece por trás) ---------- */
+.split-platform {
+  inset: 0; z-index: 1; padding: 0 0 7vh var(--sheet); align-items: flex-end;
+  background: rgba(10, 5, 22, 0.36);
+  transition: background-color 0.5s ease, opacity 0.5s ease;
+}
+/* aviso discreto: "Entrar na plataforma" flutuando sobre a tela de login */
+.split-peek {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.1rem; border-radius: 999px;
+  background: rgba(14, 7, 24, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; font-weight: 600; font-size: 0.95rem;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
+  animation: split-float 3.6s ease-in-out infinite;
+  transition: background 0.35s ease, border-color 0.35s ease, transform 0.35s var(--split-ease);
+}
+.split-peek .arrow { transition: transform 0.35s var(--split-ease); }
+
+/* ---------- Folhas do evento: uma de apoio levemente torta e a principal por cima ---------- */
+.split-under {
+  position: absolute; z-index: 2; pointer-events: none;
+  top: calc(var(--gap) + 12px); bottom: calc(var(--gap) + 12px); left: -30px; width: calc(var(--sheet) + 30px);
+  border-radius: 0 30px 30px 0;
+  background: linear-gradient(160deg, #5b6b79, #2a3742 60%, #1a242d);
+  opacity: 0.7; transform-origin: left center; rotate: 1.2deg;
+  box-shadow: 12px 6px 28px rgba(0, 0, 0, 0.35);
+  animation: split-under-sway 6s ease-in-out infinite;
+  transition: transform 0.8s var(--split-ease), opacity 0.5s ease;
+}
+@keyframes split-under-sway { 0%, 100% { rotate: 1.2deg; } 50% { rotate: 1.8deg; } }
+
+.split-event {
+  --curl: 72px;
+  z-index: 3; top: var(--gap); bottom: var(--gap); left: -30px; width: calc(var(--sheet) + 30px); padding-left: 30px;
+  transform-origin: left center;
+  filter: drop-shadow(18px 12px 22px rgba(0, 0, 0, 0.55));
+  animation: split-curl-flutter 3.4s ease-in-out infinite;
+  transition: transform 0.8s var(--split-ease), top 0.6s var(--split-ease), bottom 0.6s var(--split-ease),
+    filter 0.45s ease, opacity 0.6s ease, --curl 0.6s var(--split-ease);
+}
+@keyframes split-curl-flutter { 0%, 100% { --curl: 64px; } 50% { --curl: 84px; } }
+.split-paper {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 0 30px 0 0;
+  background: var(--ev-geo);
+  /* a ponta de baixo à direita é "dobrada": recortada aqui e desenhada pela .split-curl */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--curl)), calc(100% - var(--curl)) 100%, 0 100%);
+}
+/* borda da folha: um fio de luz na lateral */
+.split-paper::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+/* ponta dobrada (o verso da folha) com sombra */
+.split-curl {
+  position: absolute; right: 0; bottom: 0; width: var(--curl); height: var(--curl); pointer-events: none;
+  filter: drop-shadow(-5px -5px 7px rgba(20, 0, 50, 0.45));
+}
+.split-curl::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, #1a242d 0%, #4d5e6c 28%, #dfe6ec 46%, #ffffff 50%, transparent 50%);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* Conteúdo: largura fixa, para não "espremer" enquanto a folha cresce ou encolhe */
+.split-inner {
+  position: relative; width: min(44vw, 540px); flex-shrink: 0; padding: 2rem;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1rem;
+  transition: transform 0.6s var(--split-ease), opacity 0.45s ease;
+}
+.split-lead { margin: 0; color: rgba(244, 239, 255, 0.85); font-size: 1.05rem; max-width: 36ch; }
+.split-lead strong { color: #fff; }
+.split-lead .split-gold { color: #dcc2ff; font-weight: 700; }
+.split-cta {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 1rem 1.9rem; border-radius: 999px; font-weight: 700; font-size: 1.3rem; white-space: nowrap;
+  transition: transform 0.35s var(--split-ease), box-shadow 0.35s ease, background 0.35s ease;
+}
+.split-cta .arrow { transition: transform 0.35s var(--split-ease); }
+.split-cta-event {
+  background: rgba(180, 77, 255, 0.24); color: #fff; border: 1px solid rgba(214, 160, 255, 0.75);
+  box-shadow: 0 0 24px rgba(180, 77, 255, 0.5);
+}
+@keyframes split-float { 0%, 100% { translate: 0 -6px; } 50% { translate: 0 6px; } }
+
+/* ---------- Passar o mouse ---------- */
+/* No evento: a folha de cima avança, levanta e a ponta quase se fecha. */
+.split[data-hover="event"] { --sheet: 58vw; }
+.split[data-hover] .split-event { animation: none; }
+.split[data-hover="event"] .split-event {
+  --curl: 44px; transform: translateY(-5px) rotate(-0.4deg);
+  filter: drop-shadow(30px 22px 34px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 22px rgba(160, 70, 255, 0.55));
+}
+.split[data-hover="event"] .split-platform { background-color: rgba(10, 5, 22, 0.55); }
+/* Na Novera Academy: a folha de cima recua e levanta a ponta; o véu sai e o login aparece. */
+.split[data-hover="platform"] { --sheet: 46vw; }
+.split[data-hover="platform"] .split-event { --curl: 160px; transform: perspective(1600px) rotateY(-8deg); }
+.split[data-hover="platform"] .split-under { transform: perspective(1600px) rotateY(-4deg); }
+.split[data-hover="platform"] .split-platform { background-color: rgba(10, 5, 22, 0.1); }
+.split[data-hover="platform"] .split-peek { background: var(--teal); border-color: transparent; transform: scale(1.06); }
+.split[data-hover="platform"] .split-peek .arrow { transform: translateX(4px); }
+/* o conteúdo destacado flutua, o 21 cresce e o botão também */
+.split[data-hover="event"] .split-event .split-inner { animation: split-float 3.2s ease-in-out infinite; }
+.split[data-hover="event"] .split-event .ev-21 { transform: scale(1.05) rotate(-2deg); }
+.split[data-hover="event"] .split-event .split-cta { transform: translateY(-2px) scale(1.04); }
+.split[data-hover="event"] .split-event .split-cta .arrow { transform: translateX(4px); }
+
+/* ---------- Clicar ---------- */
+.split[data-focus] .split-inner { animation: none; transform: scale(1.04); }
+.split[data-focus] .split-peek { opacity: 0; }
+/* Evento: a folha de cima se estende e cobre a tela toda. */
+.split[data-focus="event"] { --sheet: 100vw; }
+.split[data-focus="event"] .split-event { top: 0; bottom: 0; --curl: 0px; transform: none; animation: none; }
+.split[data-focus="event"] .split-paper { border-radius: 0; }
+.split[data-focus="event"] .split-under,
+.split[data-focus="event"] .split-platform { opacity: 0; }
+.split[data-focus="event"] .split-event .split-inner { width: min(70vw, 620px); }
+/* Novera Academy: a folha do evento vira como página de livro e a plataforma fica livre. */
+.split[data-focus="platform"] { --sheet: 0vw; }
+.split[data-focus="platform"] .split-platform { background-color: rgba(10, 5, 22, 0); }
+.split[data-focus="platform"] .split-event,
+.split[data-focus="platform"] .split-under {
+  transform: perspective(1600px) rotateY(-100deg); opacity: 0; animation: none;
+  transition: transform 0.75s cubic-bezier(0.6, 0, 0.4, 1), opacity 0.45s ease 0.3s;
+}
+.split[data-focus="platform"] .split-under { transition-delay: 0.08s, 0.38s; }
+
+/* Telas mais baixas: o 21 diminui um pouco para caber tudo na folha */
+.split-event .ev-21 { font-size: clamp(6rem, 11vw, 10rem); }
+@media (min-width: 901px) and (max-height: 720px) {
+  .split-event .ev-21 { font-size: clamp(4.5rem, 8vw, 6.6rem); }
+  .split-inner { gap: 0.75rem; }
+}
+@media (min-width: 901px) and (max-height: 600px) {
+  .split-event .split-lead { display: none; }
+}
+
+/* ---------- Celular: a folha do evento por cima, na parte de cima da tela ---------- */
+@media (max-width: 900px) {
+  .split { --sheet: 66dvh; --gap: 0px; }
+  .split[data-hover="event"] { --sheet: 68dvh; }
+  .split[data-hover="platform"] { --sheet: 62dvh; }
+  .split[data-focus="event"] { --sheet: 100dvh; }
+  .split[data-focus="platform"] { --sheet: 0dvh; }
+  .split-event { top: -30px; bottom: auto; left: 10px; width: auto; right: 10px; height: calc(var(--sheet) + 30px); padding: 30px 0 0; transform-origin: center top; }
+  .split-paper { border-radius: 0 0 0 28px; }
+  .split-under { top: -30px; bottom: auto; left: 16px; right: 16px; width: auto; height: calc(var(--sheet) + 42px); border-radius: 0 0 28px 28px; transform-origin: center top; rotate: -1.2deg; animation: none; }
+  .split-platform { padding: 0 16px 5dvh; align-items: flex-end; }
+  .split-inner { width: min(100%, 520px); padding: 1rem 16px; gap: 0.6rem; align-items: center; text-align: center; }
+  .split[data-focus] .split-inner { width: min(100%, 520px); }
+  .split[data-focus="event"] .split-event { top: -30px; left: 0; right: 0; }
+  .split[data-hover="platform"] .split-event { transform: none; }
+  .split[data-focus="platform"] .split-event,
+  .split[data-focus="platform"] .split-under { transform: perspective(1200px) rotateX(100deg); }
+  .split-event .ev-title { align-items: center; }
+  .split-event .ev-title-top { font-size: 0.85rem; }
+  .split-event .ev-21 { font-size: clamp(3.8rem, 19vw, 5rem); }
+  .split-event .ev-title-days { font-size: 1.9rem; }
+  .split-event .ev-count-wrap { align-items: center; }
+  .split-event .ev-count { gap: 0.4rem; }
+  .split-event .ev-count-box { min-width: 3.7rem; padding: 0.5rem 0.3rem 0.45rem; }
+  .split-event .ev-count-box strong { font-size: 1.5rem; }
+  .split-event .ev-count-box span { font-size: 0.58rem; }
+  .split-lead { font-size: 0.9rem; }
+  .split-cta { padding: 0.8rem 1.4rem; font-size: 1.1rem; }
+  .split-event .ev-zap-bolt { width: 70px; height: 90px; }
+  .split-event .ev-21 { -webkit-text-stroke-width: 2px; }
+  .split-badges { justify-content: center; }
+  .split-new, .ev-urgent { font-size: 0.68rem; }
+  .ev-hurry { font-size: 0.85rem; }
+}
+/* Tablet em pé: mesmo layout empilhado do celular, com tudo um pouco maior */
+@media (min-width: 561px) and (max-width: 900px) {
+  .split-inner, .split[data-focus] .split-inner { width: min(100%, 600px); gap: 0.9rem; }
+  .split-event .ev-21 { font-size: clamp(5rem, 12vw, 6.5rem); }
+  .split-event .ev-title-days { font-size: 2.4rem; }
+  .split-event .ev-title-top { font-size: 1rem; }
+  .split-lead { font-size: 1.05rem; }
+  .split-cta { padding: 0.95rem 1.8rem; font-size: 1.25rem; }
+  .split-event .ev-count-box { min-width: 4.4rem; }
+  .split-event .ev-count-box strong { font-size: 1.9rem; }
+  .split-event .ev-count-box span { font-size: 0.66rem; }
+  .split-new, .ev-urgent { font-size: 0.78rem; }
+}
+@media (max-width: 900px) and (max-height: 760px) {
+  .split-lead { display: none; }
+}
+@media (max-width: 900px) and (max-height: 620px) {
+  .split-event .ev-hurry, .split-event .ev-urgent { display: none; }
+}
+
+/* ================================================================ página do evento (/desafio)
+   Página clara e direta: topo roxo geométrico com o cronômetro, faixa de avisos e seções claras. */
+.ev-page { min-height: 100vh; background: var(--ev-paper); color: var(--ev-ink); }
+/* a faixa de avisos é inclinada e passa das bordas: corta aqui para não criar rolagem lateral */
+.ev-page main { overflow-x: clip; }
+/* a página do evento não usa o fundo espacial da plataforma */
+.ev-page .cosmos { display: none; }
+
+/* Menu do topo, por cima do roxo */
+.ev-nav {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  max-width: 1152px; margin: 0 auto; padding: 20px 16px; display: flex; align-items: center; gap: 1.5rem;
+}
+.ev-nav .brand { color: #fff; text-decoration: none; }
+.ev-nav-links { display: flex; gap: 1.6rem; margin-left: auto; }
+.ev-nav-links a { color: rgba(255, 255, 255, 0.88); text-decoration: none; font-weight: 500; padding: 0.3rem 0; border-bottom: 2px solid transparent; transition: border-color 0.2s, color 0.2s; }
+.ev-nav-links a:hover { color: #fff; border-color: #fff; }
+.ev-back { color: #fff; text-decoration: none; font-size: 0.92rem; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.7); transition: background 0.2s; white-space: nowrap; }
+.ev-back:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* Topo roxo */
+.ev-hero { position: relative; overflow: hidden; background: var(--ev-geo); color: #fff; padding: 150px 16px 96px; }
+.ev-hero-in {
+  position: relative; z-index: 1; max-width: 820px; margin: 0 auto;
+  animation: ev-in 0.7s var(--split-ease) both;
+}
+@keyframes ev-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.ev-hero-text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.15rem; }
+.ev-hero .ev-title, .ev-hero .ev-count-wrap, .ev-final .ev-title { align-items: center; }
+.ev-hero .ev-21 { font-size: clamp(6rem, 12vw, 10.5rem); }
+.ev-lead { margin: 0; font-size: 1.15rem; color: rgba(255, 255, 255, 0.86); max-width: 42ch; }
+.ev-lead strong { color: #fff; }
+.ev-lead .split-gold { color: #dcc2ff; font-weight: 700; }
+.ev-hero-ctas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 0.2rem; }
+.ev-hero .ev-note, .ev-final .ev-note { background: var(--ev-glass); border-color: var(--ev-glass-line); color: #fff; max-width: 520px; }
+
+/* Botões */
+.ev-btn {
+  border: 0; border-radius: 999px; padding: 0.9rem 1.5rem; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none;
+  transition: transform 0.2s var(--split-ease), box-shadow 0.2s ease, background 0.2s ease;
+}
+.ev-btn:hover { transform: translateY(-2px); }
+.ev-btn:active { transform: translateY(0); }
+/* Botão principal "Garantir meu passaporte": vidro roxo vivo, fonte grande */
+.ev-btn-glow {
+  font-size: 1.3rem; padding: 1.05rem 2.1rem; color: #fff;
+  background: rgba(180, 77, 255, 0.24); border: 1px solid rgba(214, 160, 255, 0.75);
+  box-shadow: 0 0 26px rgba(180, 77, 255, 0.5);
+}
+.ev-btn-glow:hover { background: rgba(180, 77, 255, 0.36); box-shadow: 0 0 36px rgba(180, 77, 255, 0.7); }
+.ev-btn-purple { background: linear-gradient(135deg, #7b2cff, #4a12c4); color: #fff; box-shadow: 0 12px 26px -12px rgba(90, 20, 200, 0.8); }
+
+/* Cartão branco (página fechada) */
+.ev-card {
+  background: #fff; color: var(--ev-ink); border-radius: 22px; padding: 2rem;
+  box-shadow: 0 34px 70px -26px rgba(0, 0, 0, 0.75);
+}
+.ev-card .muted { color: var(--ev-muted); }
+.ev-note { margin: 0; padding: 0.7rem 0.9rem; border-radius: 12px; font-size: 0.95rem; border: 1px solid var(--ev-line); }
+.ev-note:empty { display: none; }
+
+/* Progresso do desafio (quando já começou: dia N de 21) */
+.ev-progress { width: 100%; max-width: 520px; padding: 0.8rem 1rem; border-radius: 14px; background: rgba(0, 0, 0, 0.3); }
+.ev-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem; }
+.ev-progress-head span { color: rgba(255, 255, 255, 0.78); font-size: 0.88rem; }
+.ev-progress-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.ev-progress-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ev-gold), #fff); transition: width 1.2s var(--split-ease); }
+
+/* Faixa de avisos passando */
+.ev-ticker {
+  position: relative; z-index: 2; margin: -26px -24px 0; overflow: hidden; white-space: nowrap;
+  background: var(--ev-vivid); color: #fff; transform: rotate(-1.4deg);
+  box-shadow: 0 14px 30px -16px rgba(30, 10, 90, 0.55);
+}
+.ev-ticker-track { display: inline-flex; animation: ev-marquee 32s linear infinite; }
+.ev-ticker-group { display: inline-flex; }
+.ev-ticker-group span { padding: 0.9rem 0; font-weight: 800; font-size: 0.92rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ev-ticker-group span::after { content: "✦"; margin: 0 1.6rem; color: #fff; }
+@keyframes ev-marquee { to { transform: translateX(-50%); } }
+
+/* Seções claras */
+.ev-section { max-width: 1120px; margin: 0 auto; padding: 4.5rem 16px 0; scroll-margin-top: 1rem; }
+.ev-kicker { display: inline-block; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ev-purple); }
+.ev-h2 { margin: 0.35rem 0 0.5rem; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.015em; color: var(--ev-ink); }
+.ev-sub { margin: 0 0 1.4rem; color: var(--ev-muted); font-size: 1.02rem; max-width: 60ch; }
+.ev-steps { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; counter-reset: step; }
+.ev-step {
+  position: relative; counter-increment: step; padding: 1.5rem 1.4rem 1.4rem; border-radius: 18px;
+  background: #fff; border: 1px solid var(--ev-line); box-shadow: 0 10px 30px -22px rgba(40, 10, 120, 0.5);
+  transition: transform 0.3s var(--split-ease), box-shadow 0.3s ease;
+}
+.ev-step:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -24px rgba(40, 10, 120, 0.55); }
+.ev-step::after { content: counter(step); position: absolute; top: 0.9rem; right: 1.2rem; font-size: 2.6rem; font-weight: 800; line-height: 1; color: rgba(138, 31, 255, 0.12); }
+.ev-step-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; font-size: 1.4rem; background: #f1e9ff; margin-bottom: 0.9rem; }
+.ev-step h3 { margin: 0 0 0.35rem; font-size: 1.1rem; color: var(--ev-ink); }
+.ev-step p { margin: 0; color: var(--ev-muted); font-size: 0.95rem; }
+
+/* Como funciona: dois blocos de texto e a pontuação */
+.ev-steps-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ev-step p + p { margin-top: 0.7rem; }
+.ev-step-time { padding: 0.6rem 0.8rem; border-radius: 12px; background: #f3edff; color: var(--ev-ink) !important; }
+.ev-score {
+  position: relative; margin-top: 1.1rem; padding: 1.6rem 1.4rem; border-radius: 18px;
+  background: #fff; border: 1px solid var(--ev-line); box-shadow: 0 10px 30px -22px rgba(40, 10, 120, 0.5);
+}
+.ev-score-title { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 1.1rem; font-size: 1.25rem; color: var(--ev-ink); }
+.ev-score-num {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #7b2cff, #4a12c4); color: #fff; font-size: 1rem; font-weight: 800;
+}
+.ev-points { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; }
+.ev-point { display: flex; flex-direction: column; gap: 0.3rem; padding: 1rem; border-radius: 14px; background: var(--ev-paper); border: 1px solid var(--ev-line); }
+.ev-point-icon { font-size: 1.5rem; }
+.ev-point-val { font-size: 1.05rem; font-weight: 800; color: #7b2cff; }
+.ev-point h4 { margin: 0; font-size: 1rem; color: var(--ev-ink); }
+.ev-point p { margin: 0; font-size: 0.9rem; color: var(--ev-muted); }
+.ev-validate { margin-top: 1rem; padding: 1rem 1.1rem; border-radius: 14px; background: #f3edff; }
+.ev-validate h4 { margin: 0 0 0.5rem; font-size: 0.98rem; color: var(--ev-ink); }
+.ev-validate ul { margin: 0; padding-left: 1.2rem; color: var(--ev-muted); }
+.ev-validate li + li { margin-top: 0.25rem; }
+.ev-remember { margin: 1rem 0 0; color: var(--ev-ink); }
+
+/* Regras */
+.ev-rules { list-style: none; counter-reset: rule; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.ev-rules li {
+  counter-increment: rule; display: flex; gap: 0.85rem; align-items: center; padding: 1rem 1.1rem; border-radius: 14px;
+  background: #fff; border: 1px solid var(--ev-line); font-weight: 500;
+}
+.ev-rules li::before {
+  content: counter(rule); flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #7b2cff, #4a12c4); color: #fff; font-weight: 800; font-size: 0.9rem;
+}
+
+/* Calendário de 21 dias */
+.ev-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.6rem; }
+.ev-day {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.8rem 0.3rem; border-radius: 14px;
+  background: #fff; border: 1px solid var(--ev-line);
+}
+.ev-day strong { font-size: 0.95rem; color: var(--ev-ink); }
+.ev-day .ev-day-week { font-style: normal; font-size: 0.8rem; font-weight: 600; color: #7b2cff; }
+.ev-day:last-child .ev-day-week { color: #fff; }
+.ev-day.is-today .ev-day-week { color: #2b0070; }
+.ev-day span { font-size: 0.78rem; color: var(--ev-muted); }
+.ev-day:first-child { border-color: var(--ev-purple); box-shadow: inset 0 0 0 1px var(--ev-purple); }
+.ev-day:last-child { background: linear-gradient(135deg, #7b2cff, #4a12c4); border-color: transparent; }
+.ev-day:last-child strong, .ev-day:last-child span { color: #fff; }
+.ev-day.is-past { background: #efe7ff; }
+.ev-day.is-past strong::before { content: "✓ "; color: var(--ev-purple); }
+.ev-day.is-today {
+  background: linear-gradient(135deg, #ffe873, var(--ev-gold) 50%, #ffb13b); border-color: transparent;
+  animation: split-new-pulse 1.8s ease-out infinite;
+}
+.ev-day.is-today strong, .ev-day.is-today span { color: #2b0070; }
+
+/* Chamada final */
+.ev-final {
+  position: relative; overflow: hidden; max-width: 1120px; margin: 4.5rem auto 0; padding: 3rem 1.5rem; border-radius: 28px;
+  text-align: center; color: #fff; background: var(--ev-geo);
+}
+.ev-final-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; }
+.ev-final .ev-h2 { color: #fff; margin: 0; }
+.ev-final .ev-sub { color: rgba(255, 255, 255, 0.85); margin: 0; }
+.ev-final .ev-count-wrap { align-items: center; }
+@media (max-width: 1152px) { .ev-final { margin-inline: 16px; } }
+
+.ev-foot { padding: 2.5rem 16px; text-align: center; color: var(--ev-muted); font-size: 0.88rem; }
+
+/* ================================================================ calendário do evento (/desafio-calendario)
+   Fundo escuro, caixas de vidro como as do cronômetro e raios brancos que caem nos dias. */
+.ev-cal-page { background: var(--ev-geo) fixed; color: #fff; }
+.ev-cal-page .ev-closed { background: none; }
+.ev-cal { max-width: 1200px; margin: 0 auto; padding: 96px 16px 4rem; }
+.ev-cal-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; margin-bottom: 2.2rem; }
+.ev-cal-head .ev-title, .ev-cal-head .ev-count-wrap { align-items: center; }
+.ev-cal-head .ev-21 { font-size: clamp(5rem, 10vw, 8rem); }
+.ev-cal-period { margin: 0; font-size: 1.05rem; color: rgba(255, 255, 255, 0.82); }
+
+.ev-cal-body { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.ev-cal-side { display: flex; flex-direction: column; gap: 0.9rem; }
+.ev-cal-card {
+  display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.1rem; border-radius: 16px; text-align: left;
+  background: var(--ev-glass); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; font: inherit;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  animation: ev-cal-in 0.6s var(--split-ease) backwards;
+}
+button.ev-cal-card { cursor: pointer; transition: transform 0.25s var(--split-ease), border-color 0.25s, box-shadow 0.25s; }
+button.ev-cal-card:hover { transform: translateY(-3px); border-color: rgba(214, 160, 255, 0.75); box-shadow: 0 0 24px rgba(180, 77, 255, 0.4); }
+.ev-cal-card span { color: rgba(255, 255, 255, 0.75); font-size: 0.9rem; }
+.ev-cal-card-icon { font-size: 1.6rem; }
+.ev-cal-card-title { font-size: 0.95rem; margin-bottom: 0.25rem; }
+.ev-cal-card-late { border-color: rgba(255, 196, 120, 0.55); background: rgba(255, 170, 70, 0.1); }
+.ev-cal-legend, .ev-cal-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.ev-cal-legend li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ev-cal-legend em { font-style: normal; font-size: 0.82rem; color: rgba(255, 255, 255, 0.75); white-space: nowrap; }
+.ev-cal-rules li { font-size: 0.88rem; color: rgba(255, 255, 255, 0.8); padding-left: 1.1rem; position: relative; }
+.ev-cal-rules li::before { content: "✦"; position: absolute; left: 0; color: #dcc2ff; }
+
+/* Selos coloridos de vidro (tipo de atividade) */
+.ev-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.65rem; border-radius: 999px;
+  font: inherit; font-size: 0.78rem; font-weight: 600; color: #fff; white-space: nowrap;
+  border: 1px solid var(--chip-line, rgba(255, 255, 255, 0.3)); background: var(--chip-bg, rgba(255, 255, 255, 0.06));
+}
+button.ev-chip { cursor: pointer; transition: transform 0.2s var(--split-ease), box-shadow 0.2s; }
+button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 16px var(--chip-line); }
+.ev-chip-link { --chip-bg: rgba(110, 231, 140, 0.14); --chip-line: rgba(110, 231, 140, 0.6); }
+.ev-chip-late { --chip-bg: rgba(255, 255, 255, 0.08); --chip-line: rgba(255, 255, 255, 0.4); }
+.ev-chip-surprise { --chip-bg: rgba(255, 216, 77, 0.16); --chip-line: rgba(255, 216, 77, 0.7); }
+.ev-chip-meet { --chip-bg: rgba(110, 220, 255, 0.15); --chip-line: rgba(110, 220, 255, 0.65); }
+.ev-chip-extra { --chip-bg: rgba(255, 140, 180, 0.15); --chip-line: rgba(255, 140, 180, 0.6); }
+.ev-chip-video { --chip-bg: rgba(180, 77, 255, 0.28); --chip-line: rgba(214, 160, 255, 0.85); }
+.ev-chip-placement { --chip-bg: rgba(255, 255, 255, 0.14); --chip-line: rgba(255, 255, 255, 0.85); animation: ev-glass-pulse 2.2s ease-out infinite; }
+
+/* Nível validado, em destaque acima do calendário */
+.ev-cal-level {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.2rem;
+  margin-bottom: 1.4rem; padding: 1.1rem 1.4rem; border-radius: 20px;
+  background: radial-gradient(60% 120% at 10% 50%, rgba(180, 77, 255, 0.35), transparent 70%), rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(214, 160, 255, 0.8);
+  box-shadow: 0 0 34px rgba(180, 77, 255, 0.4), inset 0 0 24px rgba(180, 77, 255, 0.15);
+  animation: ev-lt-glow 2.6s ease-in-out infinite;
+}
+.ev-cal-level.is-new { animation: ev-lt-reveal 0.9s var(--split-ease) both, ev-lt-glow 2.6s ease-in-out 0.9s infinite; }
+.ev-cal-level-badge { padding: 1.6rem 0.4rem 0; }
+.ev-cal-level-badge .ev-21 { font-size: clamp(4.6rem, 8vw, 6.2rem); -webkit-text-stroke-width: 3px; }
+.ev-cal-level-badge .ev-zap-bolt { width: 70px; height: 90px; }
+.ev-cal-level-info { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+.ev-cal-level-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #dcc2ff; }
+.ev-cal-level-name { font-size: clamp(1.25rem, 2.6vw, 1.7rem); }
+.ev-cal-level-desc { font-size: 0.9rem; color: rgba(255, 255, 255, 0.78); }
+.ev-cal-level .ev-lt-scale { margin-top: 0.35rem; }
+.ev-cal-level-again {
+  align-self: center; padding: 0.6rem 1rem; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 0.88rem; font-weight: 600; color: #fff;
+  background: var(--ev-glass); border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.ev-cal-level-again:hover { border-color: rgba(214, 160, 255, 0.8); box-shadow: 0 0 16px rgba(180, 77, 255, 0.45); }
+@media (max-width: 600px) {
+  .ev-cal-level { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.6rem; padding: 1rem; }
+  .ev-cal-level-info { align-items: center; }
+  .ev-cal-level .ev-lt-scale li { min-width: 2.5rem; padding: 0.35rem 0.4rem; font-size: 0.82rem; }
+}
+
+.ev-cal-title { margin: 0 0 0.8rem; font-size: 1.3rem; font-weight: 700; }
+.ev-cal-week, .ev-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.6rem; }
+.ev-cal-week { margin-bottom: 0.6rem; }
+.ev-cal-week span { text-align: center; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #dcc2ff; overflow: hidden; text-overflow: ellipsis; }
+.ev-cal-grid { list-style: none; margin: 0; padding: 0; }
+
+/* Cada dia: caixa de vidro, entra com um pulinho e flutua no mouse */
+.ev-cal-day {
+  position: relative; min-height: 132px; padding: 0.7rem; border-radius: 14px;
+  display: flex; flex-direction: column; gap: 0.35rem;
+  background: var(--ev-glass); border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: ev-cal-in 0.55s var(--split-ease) backwards; animation-delay: calc(var(--i, 0) * 35ms);
+  transition: transform 0.3s var(--split-ease), border-color 0.3s, box-shadow 0.3s;
+}
+.ev-cal-day:not(.is-blank):hover { transform: translateY(-4px); border-color: rgba(214, 160, 255, 0.7); box-shadow: 0 0 26px rgba(180, 77, 255, 0.35); }
+.ev-cal-day.is-blank { background: none; border-color: rgba(255, 255, 255, 0.06); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@keyframes ev-cal-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+/* Calendário de 7 colunas: número em cima e selo embaixo, sempre alinhados à esquerda em todos os dias
+   (lado a lado não cabe quando a tela diminui); o dia da semana já está na linha do topo. */
+.ev-cal-day-head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+.ev-cal-wd { display: none; }
+.ev-cal-day-num { font-size: 1.9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.ev-cal-chips .ev-chip { max-width: 100%; white-space: normal; }
+.ev-cal-day-tag { white-space: nowrap; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
+.ev-cal-day-week { font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); }
+.ev-cal-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: auto; }
+.ev-cal-day.is-first { border-color: rgba(214, 160, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(214, 160, 255, 0.4); }
+.ev-cal-day.is-first .ev-cal-day-num, .ev-cal-day.is-last .ev-cal-day-num { color: var(--ev-vivid); -webkit-text-stroke: 1px #fff; paint-order: stroke fill; }
+.ev-cal-day.is-last { border-color: rgba(110, 220, 255, 0.6); }
+.ev-cal-day.is-welcome { border-style: dashed; border-color: rgba(214, 160, 255, 0.6); }
+/* 05/02: card do resultado, em destaque dourado */
+.ev-cal-day.is-result { border-color: rgba(255, 216, 77, 0.75); background: rgba(255, 216, 77, 0.1); box-shadow: 0 0 26px rgba(255, 216, 77, 0.25); }
+.ev-cal-day.is-result .ev-cal-day-num { color: var(--ev-gold); }
+.ev-cal-result {
+  margin-top: auto; padding: 0.55rem 0.6rem; border-radius: 12px; cursor: pointer; text-align: left;
+  font: inherit; font-size: 0.82rem; font-weight: 700; line-height: 1.25; color: #fff;
+  background: rgba(255, 216, 77, 0.18); border: 1px solid rgba(255, 216, 77, 0.7);
+  transition: transform 0.2s var(--split-ease), box-shadow 0.2s;
+}
+.ev-cal-result:hover { transform: translateY(-2px); box-shadow: 0 0 18px rgba(255, 216, 77, 0.5); }
+.ev-cal-day.is-past { opacity: 0.6; }
+.ev-cal-day.is-today { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 0 30px rgba(180, 77, 255, 0.55); }
+
+/* Raio que cai num dia: só um raio, uma vez, com clarão e tremida */
+.ev-cal-day .ev-zap-flash, .ev-cal-day .ev-zap-ring, .ev-cal-day .ev-zap-bolt path { animation: none; opacity: 0; }
+.ev-cal-day .ev-zap-bolt-2 { display: none; }
+.ev-cal-day .ev-zap-bolt-1 { left: 50%; margin-left: -55px; bottom: 60%; width: 90px; height: 120px; }
+.ev-cal-day .ev-zap-flash { left: 50%; width: 200px; height: 200px; margin: -100px 0 0 -100px; }
+.ev-cal-day .ev-zap-ring { left: 50%; }
+/* depois da entrada, a animação de entrada não roda de novo quando o raio termina */
+.ev-cal-grid.is-in .ev-cal-day { animation: none; }
+.ev-cal-grid .ev-cal-day.is-struck { z-index: 2; animation: ev-cal-hit 0.6s ease 0.12s; }
+.ev-cal-day.is-struck .ev-zap-bolt-1 path { animation: ev-zap 1.3s 1 both; }
+.ev-cal-day.is-struck .ev-zap-flash { animation: ev-zap-flash 1.3s 1; }
+.ev-cal-day.is-struck .ev-zap-ring { animation: ev-zap-ring 1.3s 1; }
+@keyframes ev-cal-hit {
+  0%, 100% { translate: 0 0; border-color: rgba(255, 255, 255, 0.22); }
+  15% { translate: -4px 2px; border-color: #fff; box-shadow: 0 0 30px rgba(255, 255, 255, 0.6); }
+  35% { translate: 4px -2px; }
+  55% { translate: -2px 1px; }
+  75% { translate: 1px 0; }
+}
+
+/* aviso do selo clicado: fica preso no rodapé da tela enquanto o calendário rola */
+.ev-cal-note {
+  position: sticky; bottom: 16px; z-index: 5;
+  margin: 1rem 0 0; padding: 0.8rem 1rem; border-radius: 14px; font-size: 0.95rem;
+  background: rgba(22, 30, 40, 0.88); border: 1px solid rgba(214, 160, 255, 0.6); color: #fff;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.7);
+}
+.ev-cal-note:empty { display: none; }
+.ev-cal-note.is-pop { animation: ev-cal-in 0.4s var(--split-ease); }
+
+/* Janela do vídeo do 1º dia */
+.ev-cal-dialog {
+  width: min(92vw, 760px); padding: 1.2rem; border-radius: 20px; color: #fff;
+  background: linear-gradient(160deg, #16222c, #0b1118); border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 40px rgba(180, 77, 255, 0.25);
+}
+.ev-cal-dialog::backdrop { background: rgba(4, 6, 10, 0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.ev-cal-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.9rem; }
+.ev-cal-dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.ev-cal-x { border: 1px solid rgba(255, 255, 255, 0.3); background: var(--ev-glass); color: #fff; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font: inherit; }
+.ev-cal-video { width: 100%; max-height: 60vh; border-radius: 14px; background: #000; }
+.ev-cal-empty { margin: 0; padding: 2.2rem 1rem; text-align: center; border-radius: 14px; border: 1px dashed rgba(255, 255, 255, 0.3); color: rgba(255, 255, 255, 0.75); }
+.ev-cal-upload { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.ev-cal-upload small { font-weight: 400; color: rgba(255, 255, 255, 0.6); }
+.ev-cal-upload input[type="file"] { color: #fff; font: inherit; font-size: 0.9rem; }
+.ev-cal-upload-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ev-cal-upload .ev-btn-glow { font-size: 1rem; padding: 0.75rem 1.4rem; }
+.ev-cal-remove { background: transparent; color: #fff; border: 1px solid rgba(255, 120, 150, 0.6); }
+.ev-cal-upload-status { margin: 0; font-size: 0.92rem; color: rgba(255, 255, 255, 0.85); }
+.ev-cal-upload-status:empty { display: none; }
+
+/* Teste de nivelamento: janela flutuante com cara de prova oficial */
+.ev-lt {
+  width: min(94vw, 680px); max-height: 92dvh; padding: 0; border-radius: 22px; color: #fff; overflow: auto;
+  background: linear-gradient(160deg, #16222c, #0b1118 70%); border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85), 0 0 50px rgba(180, 77, 255, 0.3);
+}
+.ev-lt[open] { animation: ev-cal-in 0.4s var(--split-ease); }
+.ev-lt::backdrop { background: rgba(4, 6, 10, 0.78); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.ev-lt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.2rem 1.4rem 0.8rem; }
+.ev-lt-kicker { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #dcc2ff; }
+.ev-lt-head h2 { margin: 0.2rem 0 0; font-size: 1.3rem; }
+.ev-lt-progress { padding: 0 1.4rem; }
+.ev-lt-progress-text { display: block; font-size: 0.82rem; color: rgba(255, 255, 255, 0.75); margin-bottom: 0.4rem; }
+.ev-lt-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ev-lt-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8a3dff, var(--ev-vivid), #fff); transition: width 0.5s var(--split-ease); }
+.ev-lt-body { padding: 1.4rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.ev-lt-lead { margin: 0; font-size: 1.02rem; color: rgba(255, 255, 255, 0.88); }
+.ev-lt-rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
+.ev-lt-rules li { position: relative; padding-left: 1.4rem; color: rgba(255, 255, 255, 0.82); }
+.ev-lt-rules li::before { content: "✦"; position: absolute; left: 0; color: var(--ev-vivid); }
+.ev-lt-q { width: 100%; display: flex; flex-direction: column; gap: 1rem; animation: ev-cal-in 0.35s var(--split-ease); }
+.ev-lt-qnum { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #dcc2ff; }
+.ev-lt-prompt { margin: 0; font-size: clamp(1.15rem, 2.6vw, 1.45rem); font-weight: 600; line-height: 1.35; }
+.ev-lt-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.ev-lt-opt {
+  display: flex; align-items: center; gap: 0.7rem; padding: 0.85rem 0.9rem; border-radius: 14px; cursor: pointer; text-align: left;
+  font: inherit; font-size: 1rem; color: #fff; background: var(--ev-glass); border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--split-ease);
+}
+.ev-lt-opt:hover { border-color: rgba(214, 160, 255, 0.7); transform: translateY(-2px); }
+.ev-lt-opt[aria-checked="true"] { background: rgba(180, 77, 255, 0.26); border-color: var(--ev-vivid); box-shadow: 0 0 20px rgba(180, 77, 255, 0.45); }
+.ev-lt-letter {
+  display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  font-size: 0.85rem; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.ev-lt-opt[aria-checked="true"] .ev-lt-letter { background: #fff; color: #2b0070; border-color: #fff; }
+.ev-lt-confirm { align-self: flex-end; font-size: 1.05rem; padding: 0.85rem 1.6rem; }
+.ev-lt-confirm:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+.ev-lt-badge { padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: 600; background: rgba(110, 231, 140, 0.15); border: 1px solid rgba(110, 231, 140, 0.6); }
+.ev-lt-score { margin: 0; color: rgba(255, 255, 255, 0.75); }
+
+/* Resultado: tudo centralizado e o nível bem grande, num cartão que brilha */
+.ev-lt-body.is-result { align-items: center; text-align: center; gap: 1.1rem; }
+.ev-lt-result {
+  position: relative; width: min(100%, 420px); padding: 3.6rem 1.5rem 1.6rem; border-radius: 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  background: radial-gradient(80% 70% at 50% 40%, rgba(180, 77, 255, 0.35), transparent 70%), rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(214, 160, 255, 0.8);
+  box-shadow: 0 0 40px rgba(180, 77, 255, 0.45), inset 0 0 30px rgba(180, 77, 255, 0.2);
+  animation: ev-lt-reveal 0.9s var(--split-ease) both, ev-lt-glow 2.6s ease-in-out 0.9s infinite;
+}
+@keyframes ev-lt-reveal { from { opacity: 0; transform: scale(0.7) rotate(-3deg); } 60% { transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes ev-lt-glow { 0%, 100% { box-shadow: 0 0 40px rgba(180, 77, 255, 0.45), inset 0 0 30px rgba(180, 77, 255, 0.2); } 50% { box-shadow: 0 0 70px rgba(180, 77, 255, 0.75), inset 0 0 40px rgba(180, 77, 255, 0.35); } }
+.ev-lt-result-label { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #dcc2ff; }
+.ev-lt-level { margin: 0.6rem 0 0; }
+.ev-lt-level .ev-21 { font-size: clamp(6.5rem, 22vw, 10rem); -webkit-text-stroke-width: 4px; }
+.ev-lt-level-name { font-size: clamp(1.5rem, 4vw, 2rem); letter-spacing: 0.02em; }
+.ev-lt-scale { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.4rem; }
+.ev-lt-scale li {
+  min-width: 3rem; padding: 0.4rem 0.6rem; border-radius: 10px; font-weight: 700; font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.ev-lt-scale li.is-below { color: #fff; background: rgba(180, 77, 255, 0.18); border-color: rgba(214, 160, 255, 0.4); }
+.ev-lt-scale li.is-on { color: #fff; background: var(--ev-vivid); border-color: #fff; transform: scale(1.18); box-shadow: 0 0 18px rgba(180, 77, 255, 0.8); }
+@media (max-width: 560px) {
+  .ev-lt-opts { grid-template-columns: 1fr; }
+  .ev-lt-confirm { align-self: stretch; }
+}
+
+/* Telas médias (notebook pequeno, tablet deitado): a lateral vai para cima e o calendário usa a largura toda */
+@media (max-width: 1180px) {
+  .ev-cal-body { grid-template-columns: 1fr; }
+  .ev-cal-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+/* Tablet em pé e celular: os dias viram cartões em lista (3 colunas no tablet, 2 no celular),
+   sem a linha dos dias da semana — cada cartão já mostra o seu (ex.: "Monday · 11/01") */
+@media (max-width: 900px) {
+  .ev-cal { padding-top: 84px; }
+  .ev-cal-week { display: none; }
+  .ev-cal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+  .ev-cal-day.is-blank { display: none; }
+  .ev-cal-day { min-height: 124px; }
+  .ev-cal-day-head { flex-direction: row; align-items: center; justify-content: space-between; }
+  .ev-cal-wd { display: inline; }
+  .ev-cal-head .ev-21 { font-size: clamp(4.5rem, 14vw, 6.5rem); }
+}
+@media (max-width: 600px) {
+  .ev-cal-side { grid-template-columns: 1fr; }
+  .ev-cal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+  .ev-cal-day { min-height: 118px; padding: 0.6rem; }
+  .ev-cal-day-num { font-size: 1.6rem; }
+  .ev-cal-day-tag { font-size: 0.64rem; padding: 0.12rem 0.38rem; }
+  .ev-cal-head .ev-count-box { min-width: 3.9rem; }
+}
+@media (max-width: 360px) {
+  .ev-cal-grid { grid-template-columns: 1fr; }
+}
+
+/* Fechado */
+.ev-closed { min-height: 100vh; display: grid; place-items: center; padding: 96px 16px 3rem; background: var(--ev-geo); position: relative; overflow: hidden; }
+.ev-closed .ev-card { position: relative; z-index: 1; max-width: 520px; text-align: center; }
+.ev-closed .ev-title { align-items: center; color: var(--ev-ink); }
+.ev-closed .ev-title-top { color: var(--ev-muted); }
+.ev-closed .ev-title-days { color: var(--ev-ink); text-shadow: none; }
+.ev-closed .ev-title-main { animation: none; }
+.ev-closed .ev-21 { -webkit-text-stroke: 0; text-shadow: 0 0 22px rgba(180, 77, 255, 0.45); }
+.ev-closed .ev-btn { width: auto; }
+
+@media (max-width: 900px) {
+  .ev-nav-links { display: none; }
+  .ev-back { margin-left: auto; }
+  .ev-hero { padding: 130px 16px 80px; }
+  .ev-card { padding: 1.5rem; }
+  .ev-steps, .ev-rules { grid-template-columns: 1fr; }
+  .ev-journey { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
+  .ev-section { padding-top: 3.5rem; }
+}
+@media (max-width: 560px) {
+  .ev-hero .ev-21 { font-size: clamp(5rem, 26vw, 6.5rem); }
+  .ev-title-days { font-size: 2rem; }
+  .ev-count { gap: 0.4rem; }
+  .ev-count-box { min-width: 3.9rem; padding: 0.6rem 0.3rem 0.5rem; }
+  .ev-count-box strong { font-size: 1.6rem; }
+  .ev-count-box span { font-size: 0.6rem; }
+  .ev-hero-ctas .ev-btn, .ev-final .ev-btn-glow { width: 100%; font-size: 1.15rem; padding: 0.95rem 1.2rem; }
+  .ev-zap-bolt { width: 80px; height: 100px; }
+  .ev-21 { -webkit-text-stroke-width: 2px; }
+  .ev-final { padding: 2.4rem 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split, .split.is-leaving, .split-event, .split-under, .ev-hero-in, .split-new, .split-new::after, .split-new-ping::before,
+  .split-peek, .ev-day, .ev-21, .ev-ticker-track, .ev-title-main, .ev-zap-flash, .ev-zap-ring, .ev-zap-bolt path { animation: none !important; }
+  .ev-zap { display: none; }
+  .ev-cal-day, .ev-cal-card, .ev-cal-day.is-struck, .ev-cal-note.is-pop, .ev-chip-placement, .ev-lt[open], .ev-lt-q, .ev-lt-result, .ev-cal-level { animation: none !important; }
+  .ev-progress-bar span, .ev-step { transition: none !important; }
+  .split, .split-side, .split-under, .split-inner, .split-cta, .ev-21 { transition: none !important; }
+  .split[data-hover] .split-inner { animation: none !important; }
+}
+
+/* ================================================================ Painel Admin: cartão do desafio */
+.ch-card { margin-bottom: 1.5rem; border-color: rgba(169, 123, 255, 0.35); }
+.ch-switch { display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; user-select: none; }
+.ch-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ch-track { position: relative; width: 50px; height: 28px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); border: 1px solid var(--line); transition: background 0.25s ease; }
+.ch-thumb { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); transition: transform 0.3s var(--split-ease); }
+.ch-switch input:checked + .ch-track { background: var(--ev-purple); border-color: transparent; box-shadow: 0 0 16px var(--ev-glow); }
+.ch-switch input:checked + .ch-track .ch-thumb { transform: translateX(22px); }
+.ch-switch input:focus-visible + .ch-track { outline: 2px solid var(--violet); outline-offset: 2px; }
+.ch-switch input:disabled + .ch-track { opacity: 0.6; }
+.ch-switch-label { font-weight: 600; min-width: 5.5em; }
+.ch-status { margin: 0.4rem 0 1rem; padding: 0.55rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.9rem; }
+.ch-status:empty { display: none; }
+.ch-on { background: rgba(123, 47, 247, 0.18); color: #e3d2ff; border: 1px solid rgba(169, 123, 255, 0.4); }
+.ch-off { background: rgba(255, 255, 255, 0.05); color: var(--muted); border: 1px solid var(--line); }
+.ch-warn { background: rgba(242, 182, 96, 0.1); color: var(--warn); border: 1px solid rgba(242, 182, 96, 0.3); }
+.ch-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+@media (max-width: 640px) { .ch-actions .btn { flex: 1 1 100%; } }
