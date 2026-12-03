@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/activities.css">
+  <link rel="stylesheet" href="/css/event.css">
 </head>
 <body>
   <header class="topbar" id="topbar"></header>
@@ -19,6 +20,41 @@
       <h1>Painel do <span class="hl">administrador</span></h1>
       <p class="muted">Envie materiais de estudo e organize os módulos de cada trilha. Só o perfil administrador tem acesso a esta área.</p>
     </div>
+
+    <!-- Desafio dos 21 dias: tela inicial dividida -->
+    <section class="card ch-card" id="desafio">
+      <div class="section-title">
+        <h2>🚀 Desafio dos 21 dias</h2>
+        <label class="ch-switch">
+          <input type="checkbox" id="ch-enabled" role="switch">
+          <span class="ch-track" aria-hidden="true"><span class="ch-thumb"></span></span>
+          <span class="ch-switch-label" id="ch-enabled-label">Desligado</span>
+        </label>
+      </div>
+      <p class="muted small">Ligado e dentro do período, a tela inicial fica dividida ao meio: à esquerda o desafio, à direita a plataforma. Desligar não apaga nada: o período e as regras ficam guardados e voltam iguais quando você religar.</p>
+      <p class="ch-status" id="ch-status" role="status"></p>
+      <form id="ch-form" novalidate>
+        <div class="form-row">
+          <div class="field"><label for="ch-start">Aparece na tela inicial de</label><input type="date" id="ch-start"></div>
+          <div class="field"><label for="ch-end">até</label><input type="date" id="ch-end"></div>
+        </div>
+        <div class="field">
+          <label for="ch-event">Início do evento (cronômetro)</label>
+          <input type="date" id="ch-event">
+          <span class="hint">O cronômetro conta até 00h (Brasília) deste dia, e os 21 dias da jornada começam nele.</span>
+        </div>
+        <div class="field">
+          <label for="ch-rules">Regras do desafio</label>
+          <textarea id="ch-rules" rows="5" maxlength="2600"></textarea>
+          <span class="hint">Uma regra por linha (até 12). Elas aparecem na página do desafio.</span>
+        </div>
+        <p class="alert" id="ch-msg" role="status"></p>
+        <div class="ch-actions">
+          <button class="btn" type="submit">Salvar período e regras</button>
+          <a class="btn btn-ghost" href="/desafio" target="_blank" rel="noopener">Ver página do desafio →</a>
+        </div>
+      </form>
+    </section>
 
     <div class="admin-grid">
       <!-- Upload -->
@@ -185,5 +221,6 @@
   <script src="/admin/admin.js"></script>
   <script src="/admin/admin-activities.js"></script>
   <script src="/admin/admin-lessons.js"></script>
+  <script src="/admin/admin-challenge.js"></script>
 </body>
 </html>

@@ -1,0 +1,367 @@
+'use strict';
+
+// Desafio dos 21 dias: tela inicial dividida, página do evento e liga/desliga no Painel Admin.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'novera-challenge-'));
+process.env.PGLITE_DIR = 'memory';
+process.env.UPLOAD_DIR = path.join(tmp, 'uploads');
+process.env.SIGNUP_APPROVAL = 'off';
+for (const k of ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'VERCEL', 'POSTGRES_URL',
+  'NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SECRET_KEY']) delete process.env[k];
+
+const app = require('../src/app');
+const db = require('../src/db');
+const challenge = require('../src/challenge');
+const split = require('../public/js/home-split');
+const { ensureAdmin } = require('../scripts/seed');
+
+const ROOT = path.join(__dirname, '..');
+const TEST_ADMIN_USER = 'admin-desafio';
+const TEST_ADMIN_PASSWORD = 'Rio#Azul2026x';
+
+let server;
+let base;
+
+function client() {
+  let cookie = '';
+  return async (method, url, { json } = {}) => {
+    const headers = {};
+    if (cookie) headers.cookie = cookie;
+    if (json) headers['content-type'] = 'application/json';
+    const res = await fetch(base + url, { method, headers, body: json ? JSON.stringify(json) : undefined, redirect: 'manual' });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0];
+    const text = await res.text();
+    let data = text;
+    try { data = JSON.parse(text); } catch { /* HTML */ }
+    return { status: res.status, data, headers: res.headers };
+  };
+}
+
+async function adminClient() {
+  const c = client();
+  const r = await c('POST', '/api/auth/login', { json: { identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } });
+  assert.equal(r.status, 200);
+  return c;
+}
+
+/** Data de Brasília deslocada em dias (AAAA-MM-DD). */
+function day(offset) {
+  const d = new Date(`${challenge.todayBR()}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
+before(async () => {
+  await ensureAdmin({ username: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD, name: 'Admin Desafio' });
+  await new Promise((resolve) => { server = app.listen(0, resolve); });
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  server.close();
+  await db.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+// ---------------------------------------------------------------- tela dividida (comportamento)
+
+test('passar o mouse destaca a metade certa e sair tira o destaque', () => {
+  let s = split.initialState();
+  assert.deepEqual(s, { hover: null, focus: null });
+
+  s = split.reduce(s, { type: 'hover', side: 'event' });
+  assert.equal(s.hover, 'event');
+  s = split.reduce(s, { type: 'hover', side: 'platform' });
+  assert.equal(s.hover, 'platform');
+
+  // sair do lado que NÃO está destacado não apaga o destaque do outro
+  assert.equal(split.reduce(s, { type: 'leave', side: 'event' }).hover, 'platform');
+  s = split.reduce(s, { type: 'leave', side: 'platform' });
+  assert.equal(s.hover, null);
+  assert.equal(s.focus, null, 'só passar o mouse não amplia');
+
+  assert.equal(split.reduce(s, { type: 'hover', side: 'outro' }), s, 'lado desconhecido é ignorado');
+});
+
+test('clicar na metade esquerda amplia o evento e leva ao login do desafio', () => {
+  const s = split.reduce(split.initialState(), { type: 'choose', side: 'event' });
+  assert.deepEqual(s, { hover: 'event', focus: 'event' });
+  assert.deepEqual(split.destination('event'), { navigate: '/desafio' });
+});
+
+test('clicar na metade direita amplia a plataforma e revela a plataforma atual', () => {
+  const s = split.reduce(split.initialState(), { type: 'choose', side: 'platform' });
+  assert.deepEqual(s, { hover: 'platform', focus: 'platform' });
+  assert.deepEqual(split.destination('platform'), { reveal: true });
+});
+
+test('depois de escolher, o outro lado não muda mais nada', () => {
+  const s = split.reduce(split.initialState(), { type: 'choose', side: 'event' });
+  assert.equal(split.reduce(s, { type: 'hover', side: 'platform' }), s);
+  assert.equal(split.reduce(s, { type: 'leave', side: 'event' }), s);
+  assert.equal(split.reduce(s, { type: 'choose', side: 'platform' }), s);
+});
+
+test('o CSS das folhas: o mouse amplia cada lado e o clique dá foco ao lado escolhido', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
+  const vw = (sel) => Number((css.match(new RegExp(`${sel} \\{ --sheet: (\\d+)vw; \\}`)) || [])[1]);
+  const base = Number(css.match(/\.split \{\s*--sheet: (\d+)vw/)[1]);
+  // a folha do evento fica por cima da folha da Novera Academy
+  assert.match(css, /\.split-platform \{[^}]*z-index: 1;/);
+  assert.match(css, /\.split-event \{[^}]*z-index: 3;/);
+  // Novera Academy sem cartão: só um véu leve sobre a própria tela de login
+  assert.match(css, /\.split-platform \{[^}]*background: rgba\(10, 5, 22, 0\.36\)/);
+  assert.match(css, /\.split\[data-hover="platform"\] \.split-platform \{ background-color: rgba\(10, 5, 22, 0\.1\); \}/, 'no mouse, o login aparece ainda mais');
+  // passar o mouse: a folha do evento avança no evento e recua na plataforma
+  assert.ok(vw('\\.split\\[data-hover="event"\\]') > base, 'hover no evento amplia a folha do evento');
+  assert.ok(vw('\\.split\\[data-hover="platform"\\]') < base, 'hover na plataforma amplia o lado da plataforma');
+  assert.match(css, /\.split\[data-hover="platform"\] \.split-event \{[^}]*--curl: 160px/, 'a ponta da folha levanta');
+  assert.match(css, /\.split\[data-hover="event"\] \.split-event \.split-inner \{[^}]*split-float/, 'hover flutua o evento');
+  assert.match(css, /\.split\[data-hover="platform"\] \.split-peek \{[^}]*scale\(1\.06\)/, 'hover destaca o aviso da plataforma');
+  // clicar: evento cobre a tela; plataforma vira a folha do evento como página
+  assert.equal(vw('\\.split\\[data-focus="event"\\]'), 100);
+  assert.match(css, /\.split\[data-focus="event"\] \.split-platform \{ opacity: 0; \}/);
+  assert.match(css, /\.split\[data-focus="platform"\] \.split-under \{[^}]*rotateY\(-100deg\); opacity: 0/);
+  assert.match(css, /\.split \{[^}]*transition: --sheet/, 'ampliação com transição suave');
+  assert.match(css, /prefers-reduced-motion: reduce/, 'respeita quem prefere menos animação');
+  // fundo escuro com vidro, 21 roxo vivo contornado de branco, raios brancos de choque e cronômetro em caixinhas
+  assert.match(css, /\.split-paper \{[^}]*background: var\(--ev-geo\)/);
+  assert.match(css, /\.ev-21 \{[^}]*font-size: clamp\(5\.5rem/);
+  assert.match(css, /\.ev-21 \{[^}]*color: var\(--ev-vivid\)[^}]*-webkit-text-stroke: 3px #fff/, '21 roxo vivo com contorno branco');
+  assert.match(css, /\.ev-title-days \{[^}]*color: #fff/, '"dias" em branco sólido, fácil de ler');
+  assert.match(css, /\.ev-zap-bolt path \{[^}]*stroke: #fff/, 'raios brancos');
+  assert.match(css, /\.ev-title-main \{[^}]*animation: ev-zap-hit/, 'o 21 dias treme com o choque');
+  assert.match(css, /\.split-cta \{[^}]*font-size: 1\.3rem/, 'botão do passaporte com fonte maior');
+  assert.match(css, /\.split\[data-hover="event"\] \.split-event \.ev-21 \{[^}]*scale\(1\.05\)/, 'no mouse o 21 cresce');
+  assert.match(css, /\.ev-count-box \{/);
+});
+
+test('período em português', () => {
+  assert.equal(split.formatPeriod('2026-12-01', '2026-12-21'), '1 a 21 de dezembro');
+  assert.equal(split.formatPeriod('2026-11-25', '2026-12-15'), '25 de nov. a 15 de dez.');
+  assert.equal(split.formatDay('2027-01-11'), '11 de janeiro');
+  assert.equal(split.addDays('2027-01-11', 20), '2027-01-31');
+});
+
+test('cronômetro: conta até 00h de Brasília do início do evento', () => {
+  const start = split.eventStart('2027-01-11');
+  assert.equal(new Date(start).toISOString(), '2027-01-11T03:00:00.000Z', '00h em Brasília = 03h UTC');
+  const now = Date.parse('2027-01-09T23:58:30-03:00'); // faltam 1 dia, 0 h, 1 min e 30 s
+  assert.deepEqual(split.countdown(start, now), { done: false, days: 1, hours: 0, minutes: 1, seconds: 30 });
+  assert.deepEqual(split.countdown(start, start), { done: true, days: 0, hours: 0, minutes: 0, seconds: 0 });
+  assert.equal(split.countdown(start, start + 5000).done, true, 'depois do início não fica negativo');
+  assert.equal(split.countdown(start, start + 5000).seconds, 0);
+  assert.equal(split.eventStart('data-ruim'), null);
+});
+
+// ---------------------------------------------------------------- páginas
+
+test('tela inicial carrega a tela dividida sem mexer no login de sempre', async () => {
+  const r = await client()('GET', '/');
+  assert.equal(r.status, 200);
+  assert.match(r.data, /<script src="\/js\/home-split\.js"><\/script>/);
+  assert.match(r.data, /href="\/css\/event\.css"/);
+  for (const id of ['login-form', 'register-form', 'login-identifier', 'login-password']) {
+    assert.ok(r.data.includes(`id="${id}"`), `login atual mantém #${id}`);
+  }
+  // a tela dividida carrega DEPOIS do login.js: a plataforma funciona mesmo se o desafio falhar
+  assert.ok(r.data.indexOf('/js/login.js') < r.data.indexOf('/js/home-split.js'));
+});
+
+test('a página do desafio tem só o "Garantir meu passaporte", sem login', async () => {
+  const r = await client()('GET', '/desafio');
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(r.data, /Login do desafio/);
+  assert.doesNotMatch(r.data, /type="password"/);
+  assert.match(r.data, /id="ev-apply-hero"[^>]*>🎟️ Garantir meu passaporte/);
+  assert.match(r.data, /id="ev-apply-final"[^>]*>🎟️ Garantir meu passaporte/);
+  assert.match(r.data, /Como funciona/);
+  assert.match(r.data, /Sua jornada de 21 dias/);
+  assert.match(r.data, /id="ev-apply-final"/);
+  assert.match(r.data, /id="ev-count"/, 'cronômetro no topo');
+  assert.match(r.data, /id="ev-final-count"/, 'cronômetro na chamada final');
+  assert.match(r.data, /Corre, são vagas limitadas!/);
+  assert.match(r.data, /Regras do desafio/);
+});
+
+test('o script do cartão do desafio no Painel Admin é só para administrador', async () => {
+  const anon = await client()('GET', '/admin/admin-challenge.js');
+  assert.equal(anon.status, 302);
+  const admin = await adminClient();
+  const ok = await admin('GET', '/admin/admin-challenge.js');
+  assert.equal(ok.status, 200);
+  const page = await admin('GET', '/admin');
+  assert.match(page.data, /id="ch-enabled"/);
+});
+
+// ---------------------------------------------------------------- liga/desliga preservando as regras
+
+test('começa desligado: a tela inicial fica como sempre', async () => {
+  const r = await client()('GET', '/api/event/challenge');
+  assert.deepEqual(r.data, { active: false });
+});
+
+test('só o administrador vê e altera o desafio', async () => {
+  const anon = client();
+  assert.equal((await anon('GET', '/api/admin/challenge')).status, 401);
+  assert.equal((await anon('PATCH', '/api/admin/challenge', { json: { enabled: true } })).status, 401);
+
+  const student = client();
+  await student('POST', '/api/auth/register', { json: { acceptTerms: true, guardianConsent: true, name: 'Aluna', email: 'aluna@exemplo.com', username: 'aluna', password: 'Lago#Verde2026', level: 'A1' } });
+  assert.equal((await student('GET', '/api/admin/challenge')).status, 403);
+  assert.equal((await student('PUT', '/api/admin/challenge', { json: { enabled: true } })).status, 403);
+});
+
+test('validação: período obrigatório para ligar e fim depois do início', async () => {
+  const admin = await adminClient();
+  const noDates = await admin('PATCH', '/api/admin/challenge', { json: { enabled: true } });
+  assert.equal(noDates.status, 400);
+  const inverted = await admin('PUT', '/api/admin/challenge', { json: { startDate: day(5), endDate: day(1) } });
+  assert.equal(inverted.status, 400);
+  const badDate = await admin('PUT', '/api/admin/challenge', { json: { startDate: '2026-02-30', endDate: day(1) } });
+  assert.equal(badDate.status, 400);
+  const noRules = await admin('PUT', '/api/admin/challenge', { json: { rules: '  \n ' } });
+  assert.equal(noRules.status, 400);
+  assert.equal((await admin('PATCH', '/api/admin/challenge', { json: { enabled: 'sim' } })).status, 400);
+  assert.equal((await admin('PUT', '/api/admin/challenge', { json: { eventDate: '11/01/2027' } })).status, 400);
+  assert.equal((await admin('PUT', '/api/admin/challenge', { json: { eventDate: '' } })).status, 400);
+});
+
+test('desligar esconde a tela dividida e religar volta com as mesmas regras', async () => {
+  const admin = await adminClient();
+  const rules = 'Pratique todo dia.\nPoste o seu progresso.\n\nTermine os 21 dias.';
+  const saved = await admin('PUT', '/api/admin/challenge', { json: { startDate: day(-2), endDate: day(18), rules, enabled: true } });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.status, 'agora');
+  const expectedRules = ['Pratique todo dia.', 'Poste o seu progresso.', 'Termine os 21 dias.'];
+  assert.deepEqual(saved.data.rules, expectedRules);
+
+  assert.equal(saved.data.eventDate, '2027-01-11', 'início do evento padrão: 11/01/2027');
+  const custom = await admin('PUT', '/api/admin/challenge', { json: { eventDate: '2027-01-18' } });
+  assert.equal(custom.data.eventDate, '2027-01-18');
+
+  const on = await client()('GET', '/api/event/challenge');
+  assert.deepEqual(on.data, { active: true, startDate: day(-2), endDate: day(18), eventDate: '2027-01-18', rules: expectedRules, hasVideo: false });
+
+  // desliga (só o "ligado"): some da tela inicial…
+  const off = await admin('PATCH', '/api/admin/challenge', { json: { enabled: false } });
+  assert.equal(off.status, 200);
+  assert.equal(off.data.status, 'desligado');
+  assert.deepEqual((await client()('GET', '/api/event/challenge')).data, { active: false });
+  // …mas período e regras continuam guardados
+  const kept = await admin('GET', '/api/admin/challenge');
+  assert.deepEqual(kept.data.rules, expectedRules);
+  assert.equal(kept.data.startDate, day(-2));
+  assert.equal(kept.data.endDate, day(18));
+  assert.equal(kept.data.eventDate, '2027-01-18');
+
+  // religa: volta exatamente com as regras já configuradas
+  const again = await admin('PATCH', '/api/admin/challenge', { json: { enabled: true } });
+  assert.equal(again.status, 200);
+  assert.deepEqual((await client()('GET', '/api/event/challenge')).data, on.data);
+});
+
+test('fora do período não aparece, mesmo ligado', async () => {
+  const admin = await adminClient();
+  const future = await admin('PUT', '/api/admin/challenge', { json: { startDate: day(3), endDate: day(23), enabled: true } });
+  assert.equal(future.data.status, 'antes');
+  assert.deepEqual((await client()('GET', '/api/event/challenge')).data, { active: false });
+
+  const past = await admin('PUT', '/api/admin/challenge', { json: { startDate: day(-30), endDate: day(-10) } });
+  assert.equal(past.data.status, 'encerrado');
+  assert.deepEqual((await client()('GET', '/api/event/challenge')).data, { active: false });
+
+  // último dia do período ainda conta
+  await admin('PUT', '/api/admin/challenge', { json: { startDate: day(-20), endDate: day(0) } });
+  assert.equal((await client()('GET', '/api/event/challenge')).data.active, true);
+});
+
+// ---------------------------------------------------------------- página do evento: WhatsApp, Como funciona e vídeo
+
+test('dias da semana em inglês, por extenso', () => {
+  assert.equal(split.weekday('2027-01-11'), 'Monday');
+  assert.equal(split.weekday('2027-01-17'), 'Sunday');
+  assert.equal(split.weekday('2027-01-13'), 'Wednesday');
+});
+
+test('Garantir meu passaporte abre o WhatsApp da Novera com a mensagem pronta', async () => {
+  const wa = 'https://wa.me/554896864208?text=Oi%2C%20eu%20quero%20participar%20do%20evento%2021%20dias%20da%20Novera!';
+  assert.equal(split.WHATSAPP_URL, wa);
+  assert.equal(decodeURIComponent(new URL(wa).searchParams.get('text')), 'Oi, eu quero participar do evento 21 dias da Novera!');
+  const page = (await client()('GET', '/desafio')).data;
+  for (const id of ['ev-apply-hero', 'ev-apply-final']) {
+    const tag = page.match(new RegExp(`<a [^>]*id="${id}"[^>]*>`))?.[0] || '';
+    assert.ok(tag.includes(`href="${wa}"`), `${id} vai para o WhatsApp`);
+    assert.ok(tag.includes('target="_blank"') && tag.includes('rel="noopener"'), `${id} abre em outra aba`);
+  }
+  // a página do evento não leva mais para a tela do calendário (que segue em construção)
+  assert.doesNotMatch(page, /desafio-calendario/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /desafio-calendario/);
+  // na tela inicial, o botão da folha também abre o WhatsApp
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8'), /closest\?\.\('\.split-cta-event'\)[\s\S]{0,80}root\.open\(WHATSAPP_URL, '_blank', 'noopener'\)/);
+});
+
+test('o novo Como funciona e a tela inicial responsiva (celular e tablet)', async () => {
+  const page = await client()('GET', '/desafio');
+  assert.match(page.data, /Como funciona o Desafio de 21 dias\?/);
+  for (const t of ['1 ponto', '0,5 ponto', '2 pontos', '3 pontos por encontro', '07h00 às 23h59', 'pelo menos 3 participantes']) {
+    assert.ok(page.data.includes(t), `Como funciona traz "${t}"`);
+  }
+  // a tela do calendário ainda não foi publicada
+  assert.equal((await client()('GET', '/desafio-calendario')).status, 404);
+  const css = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
+  // tela inicial: tablet em pé usa a folha empilhada, como o celular
+  assert.match(css, /@media \(max-width: 900px\) \{\s*\.split \{ --sheet: 66dvh/);
+  assert.match(css, /@media \(min-width: 561px\) and \(max-width: 900px\)/, 'ajustes do tablet em pé');
+});
+
+test('vídeo do dia 1: só o administrador envia; todos assistem enquanto o desafio aparece', async () => {
+  const admin = await adminClient();
+  await admin('PUT', '/api/admin/challenge', { json: { startDate: day(-1), endDate: day(20), enabled: true } });
+  assert.equal((await client()('GET', '/api/event/challenge')).data.hasVideo, false);
+  assert.equal((await client()('GET', '/api/event/challenge/video')).status, 404);
+
+  // quem não é administrador não envia
+  assert.equal((await client()('POST', '/api/admin/challenge/video/upload', { json: { fileName: 'a.mp4', size: 10 } })).status, 401);
+  // só vídeo
+  assert.equal((await admin('POST', '/api/admin/challenge/video/upload', { json: { fileName: 'a.pdf', size: 10 } })).status, 400);
+
+  const bytes = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(64, 1)]);
+  const up = await admin('POST', '/api/admin/challenge/video/upload', { json: { fileName: 'boas-vindas.mp4', size: bytes.length } });
+  assert.equal(up.status, 201);
+  const put = await fetch(base + up.data.upload.url, {
+    method: 'PUT', body: bytes,
+    headers: { ...up.data.upload.headers, cookie: (await (async () => {
+      const res = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD }) });
+      return res.headers.get('set-cookie').split(';')[0];
+    })()) },
+  });
+  assert.equal(put.status, 201);
+  const saved = await admin('POST', '/api/admin/challenge/video', { json: { objectPath: up.data.objectPath, originalName: 'boas-vindas.mp4' } });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.introVideo.name, 'boas-vindas.mp4');
+
+  assert.equal((await client()('GET', '/api/event/challenge')).data.hasVideo, true);
+  const video = await fetch(`${base}/api/event/challenge/video`);
+  assert.equal(video.status, 200);
+  assert.equal(video.headers.get('content-type'), 'video/mp4');
+
+  // desligar ou religar o desafio mantém o vídeo
+  await admin('PATCH', '/api/admin/challenge', { json: { enabled: false } });
+  assert.equal((await client()('GET', '/api/event/challenge/video')).status, 404, 'desligado: vídeo some');
+  await admin('PATCH', '/api/admin/challenge', { json: { enabled: true } });
+  assert.equal((await client()('GET', '/api/event/challenge')).data.hasVideo, true);
+  // o PUT do Painel Admin não troca o vídeo por outro caminho
+  await admin('PUT', '/api/admin/challenge', { json: { introVideo: { path: 'materials/x.mp4', name: 'x.mp4' } } });
+  assert.equal((await admin('GET', '/api/admin/challenge')).data.introVideo.name, 'boas-vindas.mp4');
+
+  const removed = await admin('DELETE', '/api/admin/challenge/video');
+  assert.equal(removed.data.introVideo, null);
+  assert.equal((await client()('GET', '/api/event/challenge/video')).status, 404);
+});
