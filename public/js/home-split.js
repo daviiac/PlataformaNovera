@@ -11,6 +11,8 @@
 
   const EXPAND_MS = 750; // duração da ampliação da metade escolhida
   const TARGETS = { event: '/desafio', platform: null }; // null = revela a plataforma por baixo
+  // "Garantir meu passaporte": conversa no WhatsApp da Novera já com a mensagem escrita
+  const WHATSAPP_URL = `https://wa.me/554896864208?text=${encodeURIComponent('Oi, eu quero participar do evento 21 dias da Novera!')}`;
   const SIDES = ['event', 'platform'];
   const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,8 +57,8 @@
     return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
   }
 
-  /** Dias da semana em português (0 = domingo) e o dia da semana de uma data AAAA-MM-DD. */
-  const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  /** Dias da semana em inglês, por extenso (0 = domingo), e o dia da semana de uma data AAAA-MM-DD. */
+  const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const weekdayIndex = (date) => new Date(Date.parse(`${date}T00:00:00Z`)).getUTCDay();
   const weekday = (date) => WEEKDAYS[weekdayIndex(date)];
 
@@ -150,7 +152,7 @@
   }
 
   const logic = {
-    EXPAND_MS, TARGETS, initialState, reduce, destination, formatPeriod, formatDay, addDays, eventStart, countdown,
+    EXPAND_MS, TARGETS, WHATSAPP_URL, initialState, reduce, destination, formatPeriod, formatDay, addDays, eventStart, countdown,
     renderCountdown, mountZap, WEEKDAYS, weekdayIndex, weekday,
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = logic; return; }
@@ -289,7 +291,14 @@
       b.addEventListener('pointerleave', () => apply(reduce(state, { type: 'leave', side })));
       b.addEventListener('focus', () => apply(reduce(state, { type: 'hover', side })));
       b.addEventListener('blur', () => apply(reduce(state, { type: 'leave', side })));
-      b.addEventListener('click', () => choose(side));
+      b.addEventListener('click', (e) => {
+        // o botão "Garantir meu passaporte" abre o WhatsApp; o resto da folha leva à página do evento
+        if (side === 'event' && e.target.closest?.('.split-cta-event')) {
+          root.open(WHATSAPP_URL, '_blank', 'noopener');
+          return;
+        }
+        choose(side);
+      });
     });
 
     document.documentElement.classList.add('split-open');

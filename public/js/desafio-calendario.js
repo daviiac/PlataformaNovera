@@ -12,7 +12,7 @@
   const SURPRISE_DAYS = [7, 14, 18];
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
   const POINTS = { link: '1 ponto', surprise: '2 pontos', meet: '3 pontos' };
-  const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const WEEKDAYS_EN = S.WEEKDAYS; // em inglês, por extenso
 
   /** O que acontece no dia n (1 a 21) do desafio. */
   function dayPlan(n) {

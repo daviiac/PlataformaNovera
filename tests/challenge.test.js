@@ -286,10 +286,27 @@ test('fora do período não aparece, mesmo ligado', async () => {
 
 const cal = require('../public/js/desafio-calendario');
 
-test('dias da semana em português', () => {
-  assert.equal(split.weekday('2027-01-11'), 'Segunda');
-  assert.equal(split.weekday('2027-01-17'), 'Domingo');
-  assert.equal(split.weekday('2027-01-16'), 'Sábado');
+test('dias da semana em inglês, por extenso', () => {
+  assert.equal(split.weekday('2027-01-11'), 'Monday');
+  assert.equal(split.weekday('2027-01-17'), 'Sunday');
+  assert.equal(split.weekday('2027-01-13'), 'Wednesday');
+});
+
+test('Garantir meu passaporte abre o WhatsApp da Novera com a mensagem pronta', async () => {
+  const wa = 'https://wa.me/554896864208?text=Oi%2C%20eu%20quero%20participar%20do%20evento%2021%20dias%20da%20Novera!';
+  assert.equal(split.WHATSAPP_URL, wa);
+  assert.equal(decodeURIComponent(new URL(wa).searchParams.get('text')), 'Oi, eu quero participar do evento 21 dias da Novera!');
+  const page = (await client()('GET', '/desafio')).data;
+  for (const id of ['ev-apply-hero', 'ev-apply-final']) {
+    const tag = page.match(new RegExp(`<a [^>]*id="${id}"[^>]*>`))?.[0] || '';
+    assert.ok(tag.includes(`href="${wa}"`), `${id} vai para o WhatsApp`);
+    assert.ok(tag.includes('target="_blank"') && tag.includes('rel="noopener"'), `${id} abre em outra aba`);
+  }
+  // a página do evento não leva mais para a tela do calendário (que segue em construção)
+  assert.doesNotMatch(page, /desafio-calendario/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /desafio-calendario/);
+  // na tela inicial, o botão da folha também abre o WhatsApp
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8'), /closest\?\.\('\.split-cta-event'\)[\s\S]{0,80}root\.open\(WHATSAPP_URL, '_blank', 'noopener'\)/);
 });
 
 test('calendário: nivelamento no dia 1, vídeo no domingo antes, regras nos outros dias e resultado em 05/02', () => {
@@ -364,13 +381,12 @@ test('teste de nivelamento: 21 perguntas, sobe quando acerta, desce quando erra 
   assert.ok(calPage.indexOf('id="cal-level"') < calPage.indexOf('id="cal-grid"'), 'destaque do nível fica em cima do calendário');
 });
 
-test('Garantir meu passaporte abre a tela do calendário com raios', async () => {
+test('tela do calendário com raios (em construção) e o novo Como funciona', async () => {
   const page = await client()('GET', '/desafio');
   assert.match(page.data, /Como funciona o Desafio de 21 dias\?/);
   for (const t of ['1 ponto', '0,5 ponto', '2 pontos', '3 pontos por encontro', '07h00 às 23h59', 'pelo menos 3 participantes']) {
     assert.ok(page.data.includes(t), `Como funciona traz "${t}"`);
   }
-  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /location\.href = '\/desafio-calendario'/);
 
   const r = await client()('GET', '/desafio-calendario');
   assert.equal(r.status, 200);

@@ -1,5 +1,5 @@
-/* Página do Desafio dos 21 dias: cronômetro até o início, regras, calendário e "Garantir meu passaporte".
-   Por enquanto a inscrição é só visual (ainda não envia nada). */
+/* Página do Desafio dos 21 dias: cronômetro até o início, regras e calendário (dias da semana em inglês).
+   "Garantir meu passaporte" abre o WhatsApp da Novera com a mensagem pronta. */
 (async () => {
   const $ = (id) => document.getElementById(id);
   const S = NoveraSplit;
@@ -88,9 +88,5 @@
     if (n === dayN) li.setAttribute('aria-current', 'date');
     journey.appendChild(li);
   }
-
-  // ---------- "Garantir meu passaporte": por enquanto (teste) abre direto o calendário do evento ----------
-  ['ev-apply-hero', 'ev-apply-final'].forEach((btn) => {
-    $(btn).addEventListener('click', () => { window.location.href = '/desafio-calendario'; });
-  });
+  // "Garantir meu passaporte" são links diretos para o WhatsApp da Novera (no próprio HTML).
 })();
