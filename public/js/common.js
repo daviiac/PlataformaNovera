@@ -757,7 +757,7 @@ const Novera = (() => {
     renderViewer();
   }
 
-  const BRAND_INNER = '<span class="brand-mark">N</span><span class="brand-text"><strong>NOVERA</strong><span>ACADEMY</span></span>';
+  const BRAND_INNER = '<img class="brand-logo" src="/img/novera-logo.png" alt="Novera Academy" width="720" height="212">';
 
   /**
    * Fundo espacial de todas as páginas (o mesmo clima da trilha): imagem do cosmos fixa

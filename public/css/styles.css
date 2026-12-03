@@ -172,15 +172,9 @@ p { margin: 0 0 0.8em; }
   border-radius: 18px; backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
-.brand { display: flex; align-items: center; gap: 0.65rem; color: var(--text); text-decoration: none; }
-.brand-mark {
-  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
-  background: radial-gradient(circle at 30% 25%, #c4a4ff, var(--violet-deep) 70%);
-  color: #fff; font-weight: 700; font-size: 0.95rem; box-shadow: 0 0 18px rgba(169, 123, 255, 0.45);
-}
-.brand-text { display: flex; flex-direction: column; line-height: 1; }
-.brand-text strong { font-size: 0.98rem; font-weight: 700; letter-spacing: 0.14em; }
-.brand-text span { font-size: 0.56rem; letter-spacing: 0.38em; color: var(--violet); margin-top: 3px; }
+.brand { display: flex; align-items: center; flex-shrink: 0; color: var(--text); text-decoration: none; }
+/* Logo da Novera Academy (versão para fundo escuro: texto branco e roxo, fundo transparente) */
+.brand-logo { display: block; height: 42px; width: auto; }
 .nav { display: flex; gap: 0.2rem; flex: 1; justify-content: center; }
 .nav a { padding: 0.45rem 0.8rem; border-radius: var(--radius-btn); color: var(--muted); text-decoration: none; font-size: 0.93rem; }
 .nav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
@@ -412,7 +406,7 @@ th { color: var(--dim); font-weight: 500; font-size: 0.72rem; text-transform: up
   .topbar { padding: 8px 8px 0; }
   .topbar-inner { flex-wrap: wrap; gap: 0.4rem 0.5rem; justify-content: space-between; }
   .nav { order: 3; flex: 1 0 100%; justify-content: flex-start; overflow-x: auto; border-top: 1px solid var(--line); padding-top: 0.35rem; }
-  .user-box .name, .user-box .tag, .brand-text span { display: none; }
+  .user-box .name, .user-box .tag { display: none; }
   .level-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
   .level-tab { padding: 0.7rem; }
   .level-tab strong, .level-tab .small, .level-tab .tag { display: none; }
@@ -493,7 +487,7 @@ html { -webkit-tap-highlight-color: transparent; }
   body.has-tabbar .nav { display: none; }
   body.has-tabbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .topbar-inner { flex-wrap: nowrap; padding: 0.45rem 0.55rem 0.45rem 0.7rem; }
-  .brand-mark { width: 30px; height: 30px; }
+  .brand-logo { height: 34px; }
 
   .tabbar {
     position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 45;
