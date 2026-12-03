@@ -14,6 +14,7 @@
   <header class="ev-nav">
     <a class="brand" href="/"><span class="brand-mark">N</span><span class="brand-text"><strong>NOVERA</strong><span>ACADEMY</span></span></a>
     <a class="ev-back" href="/desafio">← Voltar ao desafio</a>
+    <button class="ev-back ev-logout" type="button" id="cal-me-logout" hidden>Sair ↪</button>
   </header>
 
   <main id="cal-open" class="ev-cal" hidden>
@@ -32,12 +33,8 @@
         <span class="ev-me-hello">👋 Olá, <strong id="cal-me-name"></strong></span>
         <span class="ev-me-points">⭐ <strong id="cal-me-points">0</strong> pontos</span>
         <span class="ev-me-today" id="cal-me-today"></span>
-        <span class="ev-me-actions">
-          <a class="ev-me-link" href="/api/event/p/me/data" download>Baixar meus dados</a>
-          <button class="ev-me-link" type="button" id="cal-me-delete">Apagar meu cadastro</button>
-          <button class="ev-me-link" type="button" id="cal-me-logout">Sair</button>
-        </span>
       </div>
+      <button class="ev-btn ev-btn-glow ev-cal-login" type="button" id="cal-login" hidden>🎟️ Garantir meu passaporte / Entrar</button>
     </section>
 
     <div class="ev-cal-level" id="cal-level" role="status" hidden></div>
@@ -52,7 +49,7 @@
             <li><span class="ev-chip ev-chip-surprise">😮 Atividade surpresa</span></li>
             <li><span class="ev-chip ev-chip-meet">🗣️ Encontro de conversação</span></li>
           </ul>
-          <p class="ev-cal-rule">🔒 Cada atividade só abre no próprio dia (horário de Brasília). Dia que passou não reabre: recupere com a atividade extra.</p>
+          <p class="ev-cal-rule">📝 O teste de nivelamento já está liberado. 🔒 As outras atividades só abrem no próprio dia (horário de Brasília). Dia que passou não reabre: recupere com a atividade extra.</p>
         </div>
 
         <div class="ev-cal-card ev-cal-card-extra">
@@ -92,6 +89,7 @@
 
   <!-- Cadastro / entrada do participante: só nome e senha -->
   <dialog class="ev-cal-dialog ev-auth" id="cal-auth" aria-labelledby="cal-auth-title">
+    <button class="ev-cal-x ev-auth-x" type="button" id="cal-auth-close" aria-label="Fechar">✕</button>
     <div class="ev-auth-head">
       <span class="ev-auth-ticket" aria-hidden="true">🎟️</span>
       <h2 id="cal-auth-title">Garanta seu passaporte</h2>
@@ -114,7 +112,7 @@
       <ul class="ev-auth-checks ev-auth-new" id="cal-auth-checks" aria-live="polite"></ul>
       <label class="ev-auth-consent ev-auth-new">
         <input type="checkbox" id="cal-auth-consent">
-        <span>Tenho 18 anos ou mais (ou meu responsável autorizou) e concordo que meu nome, minhas respostas e gravações sejam usados <strong>só para o Desafio dos 21 dias</strong> e a avaliação dos professores. Posso baixar ou apagar meus dados quando quiser.</span>
+        <span>Tenho 18 anos ou mais (ou meu responsável autorizou) e concordo que meu nome, minhas respostas e gravações sejam usados <strong>só para o Desafio dos 21 dias</strong> e a avaliação dos professores. Posso pedir à Novera para apagar meus dados quando quiser.</span>
       </label>
       <p class="ev-auth-error" id="cal-auth-error" role="alert"></p>
       <button class="ev-btn ev-btn-glow ev-auth-submit" type="submit" id="cal-auth-submit">🎟️ Garantir meu passaporte</button>
@@ -142,22 +140,6 @@
     </div>
     <p class="ev-act-p">Cada dia que passou sem entrega pode ser recuperado <strong>uma vez</strong> com uma atividade extra, que vale 0,5 ponto. As extras ficam abertas até o último dia do desafio.</p>
     <ul class="ev-extras" id="cal-extras-list"></ul>
-  </dialog>
-
-  <!-- Apagar cadastro (LGPD) -->
-  <dialog class="ev-cal-dialog" id="cal-del" aria-labelledby="cal-del-title">
-    <div class="ev-cal-dialog-head">
-      <h2 id="cal-del-title">Apagar meu cadastro</h2>
-      <button class="ev-cal-x" type="button" id="cal-del-close" aria-label="Fechar">✕</button>
-    </div>
-    <form class="ev-auth-form" id="cal-del-form">
-      <p class="ev-act-p">Isso apaga para sempre o seu cadastro, as suas respostas, as gravações e os pontos. Não dá para desfazer.</p>
-      <label>Confirme com a sua senha
-        <input type="password" id="cal-del-pass" autocomplete="current-password" required>
-      </label>
-      <p class="ev-auth-error" id="cal-del-error" role="alert"></p>
-      <button class="ev-btn ev-cal-remove" type="submit">Apagar tudo</button>
-    </form>
   </dialog>
 
   <dialog class="ev-cal-dialog" id="cal-video" aria-labelledby="cal-video-title">

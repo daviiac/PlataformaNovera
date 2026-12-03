@@ -17,7 +17,9 @@ const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
 const { IS_PRODUCTION } = require('../config');
-const { ah, hashPassword, verifyPassword, rateLimit, resetRateLimit, requireTeacher, requireAdmin } = require('../auth');
+const {
+  ah, hashPassword, verifyPassword, rateLimit, resetRateLimit, requireTeacher, requireAdmin, createSession: createPlatformSession,
+} = require('../auth');
 const challenge = require('../challenge');
 const C = require('../challenge-content');
 const { storage, EVENT_AUDIO_TYPES, isEventAudioPath, newEventAudioPath, isAudioRecording } = require('../storage');
@@ -53,6 +55,8 @@ function dayStatus(n, today, subs) {
   const extra = subs.find((s) => s.kind === 'extra' && s.day === n);
   if (daily) return 'done';
   if (extra) return 'recovered';
+  // O teste de nivelamento fica liberado desde o cadastro até o fim do desafio (só uma vez).
+  if (n === 1) return today <= TOTAL ? 'today' : 'closed';
   if (n === today) return 'today';
   if (n < today) return today <= TOTAL ? 'missed' : 'closed';
   return 'locked';
@@ -151,11 +155,26 @@ participantRouter.post('/login', loadEvent, loginLimiter, ah(async (req, res) =>
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!key || !password) return res.status(400).json({ error: 'Informe o nome e a senha.' });
   const row = await db.one('SELECT id, password_hash FROM challenge_participants WHERE name_key = $1', [key]);
-  const ok = await verifyPassword(password, row?.password_hash);
-  if (!row || !ok) return res.status(401).json({ error: 'Nome ou senha incorretos.' });
+  if (row && (await verifyPassword(password, row.password_hash))) {
+    await resetRateLimit('event-login-id', `${req.ip}|${key}`);
+    await createSession(res, row.id);
+    return res.json({ ok: true });
+  }
+  // Equipe da Novera (administrador ou professor) entra pela mesma janela com o login da plataforma
+  // e vai para o painel do evento. Mesmo limite de tentativas e a mesma mensagem de erro genérica.
+  const staff = await db.one(
+    "SELECT id, role, name, email, username, password_hash, must_change_password, active FROM users WHERE username = $1 AND role IN ('admin', 'teacher')",
+    [cleanName(req.body?.name).toLowerCase()],
+  );
+  if (!staff || staff.active === false || !(await verifyPassword(password, staff.password_hash))) {
+    return res.status(401).json({ error: 'Nome ou senha incorretos.' });
+  }
+  if (!staff.must_change_password && !PasswordPolicy.check(password, { name: staff.name, email: staff.email || staff.username }).ok) {
+    await db.query('UPDATE users SET must_change_password = true WHERE id = $1', [staff.id]);
+  }
   await resetRateLimit('event-login-id', `${req.ip}|${key}`);
-  await createSession(res, row.id);
-  res.json({ ok: true });
+  await createPlatformSession(res, staff.id, staff.role);
+  res.json({ ok: true, staff: true, redirect: '/desafio-painel' });
 }));
 
 participantRouter.post('/logout', ah(async (req, res) => {
@@ -223,6 +242,10 @@ const pickTier = (req) => (C.TIERS.includes(req.body?.tier || req.query?.tier) ?
 function dailyGate(req, res) {
   const n = dayParam(req);
   if (!isTaskDay(n)) { res.status(404).json({ error: 'Esse dia não tem atividade.' }); return null; }
+  if (n === 1) {
+    if (req.today > TOTAL) { res.status(403).json({ error: 'O desafio terminou.', code: 'EVENT_OVER' }); return null; }
+    return n;
+  }
   if (n > req.today) { res.status(403).json({ error: 'Essa atividade ainda não abriu. Ela libera no próprio dia.', code: 'LOCKED_FUTURE' }); return null; }
   if (n < req.today) { res.status(403).json({ error: 'O dia dessa atividade já passou. Para recuperar os pontos, faça a atividade extra.', code: 'LOCKED_PAST' }); return null; }
   return n;
@@ -232,7 +255,7 @@ function dailyGate(req, res) {
 async function extraGate(req, res) {
   const n = dayParam(req);
   if (!isTaskDay(n)) { res.status(404).json({ error: 'Esse dia não tem atividade.' }); return null; }
-  if (n >= req.today) { res.status(403).json({ error: 'A atividade extra só aparece depois que o dia passa sem entrega.', code: 'NOT_MISSED' }); return null; }
+  if (n === 1 || n >= req.today) { res.status(403).json({ error: 'A atividade extra só aparece depois que o dia passa sem entrega.', code: 'NOT_MISSED' }); return null; }
   if (req.today > TOTAL) { res.status(403).json({ error: 'O desafio terminou: as atividades extras fecharam.', code: 'EVENT_OVER' }); return null; }
   const daily = await db.one("SELECT 1 FROM challenge_submissions WHERE participant_id = $1 AND kind = 'daily' AND day = $2", [req.participant.id, n]);
   if (daily) { res.status(403).json({ error: 'Você já fez a atividade desse dia.', code: 'NOT_MISSED' }); return null; }

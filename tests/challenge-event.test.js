@@ -151,10 +151,6 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   assert.equal(future.data.code, 'LOCKED_FUTURE');
   assert.equal((await c('POST', '/api/event/p/days/3', { json: { text: 'x' } })).status, 403);
   assert.equal((await c('GET', '/api/event/p/days/4')).data.code, 'LOCKED_FUTURE');
-  // dia 1 já passou: não reabre
-  const past = await c('POST', '/api/event/p/days/1/level', { json: { level: 'B1', correct: 15, total: 21 } });
-  assert.equal(past.status, 403);
-  assert.equal(past.data.code, 'LOCKED_PAST');
   // dias sem atividade (encontros e surpresa) não têm entrega
   assert.equal((await c('GET', '/api/event/p/days/6')).status, 404);
   assert.equal((await c('GET', '/api/event/p/days/7')).status, 404);
@@ -173,10 +169,10 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   const me = (await c('GET', '/api/event/p/me')).data;
   assert.equal(me.today, 2);
   assert.equal(me.points, 1);
-  assert.equal(me.days[1], 'missed');
+  assert.equal(me.days[1], 'today', 'o teste de nivelamento continua liberado depois do dia 1');
   assert.equal(me.days[2], 'done');
   assert.equal(me.days[3], 'locked');
-  assert.deepEqual(me.extras, [1]);
+  assert.deepEqual(me.extras, []);
   assert.equal((await c('GET', '/api/event/p/days/2')).data.submission.score.correct, 2);
 
   // dia seguinte: o dia 2 fica fechado (entregue), o dia 3 abre
@@ -185,9 +181,11 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   assert.equal((await c('GET', '/api/event/p/days/3')).status, 200);
 });
 
-test('dia 1: o teste de nivelamento guarda o nível e define a faixa das atividades', async () => {
-  await setToday(1);
+test('teste de nivelamento: liberado antes do início, guarda o nível e define a faixa das atividades', async () => {
+  await setToday(-5); // o desafio ainda não começou
   const { c } = await register('Carla Reis', 'Uva#Doce2027');
+  assert.equal((await c('GET', '/api/event/p/me')).data.days[1], 'today');
+  assert.equal((await c('GET', '/api/event/p/days/2')).data.code, 'LOCKED_FUTURE', 'as outras atividades seguem trancadas');
   const bad = await c('POST', '/api/event/p/days/1/level', { json: { level: 'Z9', correct: 1, total: 21 } });
   assert.equal(bad.status, 400);
   const half = await c('POST', '/api/event/p/days/1/level', { json: { level: 'B2', correct: 10, total: 12 } });
@@ -199,6 +197,12 @@ test('dia 1: o teste de nivelamento guarda o nível e define a faixa das ativida
   assert.equal(me.level, 'B2');
   assert.equal(me.tier, 'adv');
   assert.equal(me.points, 1);
+  assert.equal(me.days[1], 'done');
+  assert.equal((await c('POST', '/api/event/p/days/1/level', { json: { level: 'C1', correct: 20, total: 21 } })).status, 409, 'só uma vez');
+  // depois do fim do desafio, fecha
+  await setToday(22);
+  const late = await register('Davi Neto', 'Mar#Calmo2027');
+  assert.equal((await late.c('POST', '/api/event/p/days/1/level', { json: { level: 'A2', correct: 6, total: 21 } })).data.code, 'EVENT_OVER');
 });
 
 test('gravação de áudio: só áudio de verdade, no dia certo, fica guardada para a equipe', async () => {
@@ -233,12 +237,13 @@ test('atividade extra: uma por dia perdido, vale 0,5 e só enquanto o desafio n�
   await setToday(5);
   const { c } = await register('Elisa Prado', 'Flor#Azul2027');
   const me = (await c('GET', '/api/event/p/me')).data;
-  assert.deepEqual(me.extras, [1, 2, 3, 4]);
+  assert.deepEqual(me.extras, [2, 3, 4], 'o teste de nivelamento continua liberado, não vira extra');
+  assert.equal((await c('GET', '/api/event/p/extras/1')).data.code, 'NOT_MISSED');
   assert.equal((await c('GET', '/api/event/p/extras/5')).data.code, 'NOT_MISSED', 'o dia de hoje não é extra');
   assert.equal((await c('GET', '/api/event/p/extras/6')).status, 404, 'dia de encontro não tem extra');
 
-  const textDay = [1, 2, 3, 4].find((n) => C.extraFor(n).kind === 'text');
-  const audioDay = [1, 2, 3, 4].find((n) => C.extraFor(n).kind === 'audio');
+  const textDay = [2, 3, 4].find((n) => C.extraFor(n).kind === 'text');
+  const audioDay = [2, 3, 4].find((n) => C.extraFor(n).kind === 'audio');
   const view = await c('GET', `/api/event/p/extras/${textDay}`);
   assert.equal(view.status, 200);
   assert.equal(view.data.extra.kind, 'text');
@@ -252,7 +257,7 @@ test('atividade extra: uma por dia perdido, vale 0,5 e só enquanto o desafio n�
   const after = (await c('GET', '/api/event/p/me')).data;
   assert.equal(after.points, 1, 'duas extras = 0,5 + 0,5');
   assert.equal(after.days[textDay], 'recovered');
-  assert.equal(after.extras.length, 2);
+  assert.equal(after.extras.length, 1);
 
   // depois do dia 21 as extras fecham
   await setToday(22);
@@ -268,6 +273,16 @@ test('painel do evento: só equipe; vê inscritos, progresso, ouve áudios e ava
   // participante do desafio não entra no painel
   assert.equal((await c('GET', '/api/event-admin/summary')).status, 401);
   assert.equal((await client()('GET', '/desafio-painel')).status, 302);
+
+  // a equipe também entra pela janela do evento ("Já tenho cadastro") e vai para o painel
+  const viaEvent = client();
+  const wrongStaff = await viaEvent('POST', '/api/event/p/login', { json: { name: TEST_ADMIN_USER, password: 'Errada#2026zz' } });
+  assert.equal(wrongStaff.status, 401);
+  assert.equal(wrongStaff.data.error, 'Nome ou senha incorretos.');
+  const staffLogin = await viaEvent('POST', '/api/event/p/login', { json: { name: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } });
+  assert.equal(staffLogin.status, 200);
+  assert.equal(staffLogin.data.redirect, '/desafio-painel');
+  assert.equal((await viaEvent('GET', '/api/event-admin/summary')).status, 200);
 
   const admin = client();
   assert.equal((await admin('POST', '/api/auth/login', { json: { identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } })).status, 200);

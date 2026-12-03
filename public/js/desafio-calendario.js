@@ -1,6 +1,6 @@
 /* Calendário do Desafio dos 21 dias (tela de teste aberta por "Garantir meu passaporte").
    Domingo antes do início: vídeo de boas-vindas (o administrador envia por aqui).
-   Dia 1: teste de nivelamento. Dias com atividade: abrem só no próprio dia (o servidor decide).
+   Dia 1: teste de nivelamento, liberado desde o cadastro. Outros dias com atividade: abrem só no próprio dia (o servidor decide).
    Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade surpresa (só o nome).
    Dia que passou sem entrega: recupera com uma atividade extra (0,5 ponto).
    05/02 (25 dias depois do início): resultado do desafio. */
@@ -118,10 +118,20 @@
       if (cell.blank) { li.setAttribute('aria-hidden', 'true'); grid.appendChild(li); return; }
       if (cell.n === 1) li.classList.add('is-first');
       if (cell.n === TOTAL) li.classList.add('is-last');
-      if (cell.welcome) li.classList.add('is-welcome');
+      if (cell.welcome) {
+        // domingo antes do início: sem número nem data, só o botão do vídeo de boas-vindas
+        li.classList.add('is-welcome');
+        const b = el('button', 'ev-chip ev-chip-video ev-cal-welcome', cell.plan[0].label);
+        b.type = 'button';
+        b.addEventListener('click', openVideo);
+        li.appendChild(b);
+        grid.appendChild(li);
+        dayCells.push(li);
+        return;
+      }
       const [, m, d] = cell.date.split('-');
       const head = el('div', 'ev-cal-day-head');
-      const tag = cell.n ? `Dia ${cell.n}` : (cell.welcome ? 'Welcome' : 'Resultado');
+      const tag = cell.n ? `Dia ${cell.n}` : 'Resultado';
       head.append(el('strong', 'ev-cal-day-num', String(Number(d))), el('span', 'ev-cal-day-tag', tag));
       // o nome do dia só aparece dentro do cartão quando a linha "Sunday … Saturday" do topo some (tablet em pé e celular)
       const week = el('span', 'ev-cal-day-week');
@@ -197,6 +207,8 @@
       try { me = await Novera.api('/api/event/p/me'); } catch (e) { me = null; if (e.status !== 401) say(`⚠️ ${e.message}`); }
       document.body.classList.toggle('ev-cal-locked', !me);
       $('cal-me').hidden = !me;
+      $('cal-me-logout').hidden = !me;
+      $('cal-login').hidden = Boolean(me);
       if (me) {
         $('cal-me-name').textContent = me.name;
         $('cal-me-points').textContent = String(me.points).replace('.', ',');
@@ -255,7 +267,8 @@
     };
     $('cal-auth-tab-new').addEventListener('click', () => setMode('new'));
     $('cal-auth-tab-old').addEventListener('click', () => setMode('old'));
-    auth.addEventListener('cancel', (e) => { if (!me) e.preventDefault(); }); // sem cadastro, a tela não fecha com Esc
+    $('cal-auth-close').addEventListener('click', () => auth.close());
+    $('cal-login').addEventListener('click', () => openAuth());
 
     const checks = $('cal-auth-checks');
     const paintChecks = () => {
@@ -289,10 +302,12 @@
       const btn = $('cal-auth-submit');
       btn.disabled = true;
       try {
-        await Novera.api(mode === 'new' ? '/api/event/p/register' : '/api/event/p/login', {
+        const r = await Novera.api(mode === 'new' ? '/api/event/p/register' : '/api/event/p/login', {
           method: 'POST',
           body: mode === 'new' ? { name, password, confirm: $('cal-auth-pass2').value, consent: true } : { name, password },
         });
+        // login da equipe (administrador ou professor): vai para o painel do evento
+        if (r?.staff) { window.location.href = r.redirect || '/desafio-painel'; return; }
         $('cal-auth-form').reset();
         paintChecks();
         await refresh();
@@ -309,22 +324,6 @@
       await Novera.api('/api/event/p/logout', { method: 'POST' }).catch(() => {});
       await refresh();
       openAuth();
-    });
-
-    // ---------- Apagar cadastro (LGPD) ----------
-    const del = $('cal-del');
-    $('cal-me-delete').addEventListener('click', () => { $('cal-del-error').textContent = ''; showModal(del); });
-    $('cal-del-close').addEventListener('click', () => del.close());
-    $('cal-del-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await Novera.api('/api/event/p/me', { method: 'DELETE', body: { password: $('cal-del-pass').value } });
-        $('cal-del-form').reset();
-        del.close();
-        await refresh();
-        say('Seu cadastro e todos os seus dados do desafio foram apagados.');
-        openAuth();
-      } catch (err) { $('cal-del-error').textContent = err.message; }
     });
 
     // ---------- Atividade (janela) ----------
