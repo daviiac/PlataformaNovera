@@ -443,23 +443,40 @@
     kicker.textContent = '';
     title.textContent = opts.mode === 'extra' ? `Recuperar o dia ${opts.day}` : `Dia ${opts.day}`;
     if (!dialog.open) dialog.showModal();
-    const base = opts.mode === 'extra' ? `/api/event/p/extras/${opts.day}` : `/api/event/p/days/${opts.day}`;
+    // modo equipe (administrador/professor): abre qualquer dia, corrige na hora e não salva nada
+    const preview = Boolean(opts.preview);
+    const kind = opts.mode === 'extra' ? 'extras' : 'days';
+    const base = preview ? `/api/event-admin/preview/${kind}/${opts.day}` : `/api/event/p/${kind}/${opts.day}`;
+    const tag = preview ? ' · 👀 modo equipe' : '';
     let data;
     try { data = await Novera.api(base); } catch (e) {
       body.replaceChildren(el('p', 'ev-act-tip', `🔒 ${e.message}`));
       return;
     }
     const audioUrl = (sub) => (sub?.hasAudio ? `/api/event/p/audio/${sub.id}` : null);
+    /** No modo equipe: mostra a correção e avisa que nada foi salvo. */
+    const previewDone = (box, r) => {
+      box.querySelectorAll('.ev-act-send, .ev-auth-error').forEach((n) => n.remove());
+      const note = el('div', 'ev-act-sent');
+      note.appendChild(el('strong', 'ev-act-sent-title', '👀 Modo equipe: nada foi salvo'));
+      if (r?.score) note.appendChild(el('p', 'ev-act-score', `Resultado: ${r.score.correct} de ${r.score.total} (${Math.round((r.score.correct / r.score.total) * 100)}%)`));
+      note.appendChild(el('p', 'ev-act-small', 'É assim que o aluno vê a correção. A entrega dele vai para o painel do evento.'));
+      box.appendChild(note);
+    };
 
     if (opts.mode === 'extra') {
       const x = data.extra;
-      kicker.textContent = `⏰ Atividade extra · ${x.skill} · vale 0,5 ponto`;
+      kicker.textContent = `⏰ Atividade extra · ${x.skill} · vale 0,5 ponto${tag}`;
       title.textContent = x.title;
       const draw = (sub) => {
         body.replaceChildren(el('p', 'ev-act-intro', `Recupera o dia ${opts.day}${opts.dateLabel ? ` (${opts.dateLabel})` : ''}.`), el('p', 'ev-act-p', x.text));
         if (sub) { body.appendChild(sentView(sub, { audioUrl: audioUrl(sub) })); return; }
         const task = x.kind === 'audio' ? { kind: 'audio', prompt: 'Grave a sua resposta em inglês.', maxSeconds: x.maxSeconds } : { kind: 'text', prompt: 'Escreva a sua resposta em inglês.', minWords: x.minWords };
-        const api = {
+        const api = preview ? {
+          submit: async () => ({ preview: true }),
+          submitAudio: async () => ({ preview: true }),
+          done: (r) => previewDone(body.querySelector('.ev-act-task'), r),
+        } : {
           submit: (b) => Novera.api(base, { method: 'POST', body: b }),
           submitAudio: (blob) => postAudio(`${base}/audio`, blob),
           done: async () => { const fresh = await Novera.api(base); draw(fresh.submission); opts.onChange?.(); },
@@ -471,7 +488,8 @@
     }
 
     const c = data.content;
-    kicker.textContent = `Dia ${opts.day}${opts.dateLabel ? ` · ${opts.dateLabel}` : ''} · ${c.skill} · vale 1 ponto`;
+    kicker.textContent = `Dia ${opts.day}${opts.dateLabel ? ` · ${opts.dateLabel}` : ''} · ${c.skill} · vale 1 ponto${tag}`;
+    const tierLabels = opts.me?.tierLabels || data.tierLabels;
     title.textContent = c.title;
     let tier = data.submission?.tier || data.tier;
     reveals.length = 0;
@@ -482,10 +500,10 @@
       body.appendChild(el('p', 'ev-act-intro', c.intro));
       // abas de nível (vem marcada a faixa do teste de nivelamento; depois da entrega fica a faixa usada)
       const tabs = el('div', 'ev-act-tabs');
-      Object.entries(opts.me.tierLabels).forEach(([key, label]) => {
+      Object.entries(tierLabels).forEach(([key, label]) => {
         const t = button(`ev-act-tab${key === tier ? ' is-on' : ''}`, label, () => { if (!sub) { tier = key; draw(null); } });
         if (sub && key !== tier) t.disabled = true;
-        if (key === data.tier) t.appendChild(el('em', null, ' · seu nível'));
+        if (key === data.tier && !preview) t.appendChild(el('em', null, ' · seu nível'));
         tabs.appendChild(t);
       });
       body.appendChild(tabs);
@@ -499,10 +517,11 @@
       }
       const api = {
         submit: (b) => Novera.api(base, { method: 'POST', body: b }),
-        submitAudio: (blob) => postAudio(`${base}/audio?tier=${encodeURIComponent(tier)}`, blob),
+        submitAudio: (blob) => (preview ? Promise.resolve({ preview: true }) : postAudio(`${base}/audio?tier=${encodeURIComponent(tier)}`, blob)),
         done: async (r) => {
           if (api.onResult && r?.feedback) api.onResult(r);
           reveals.forEach((d) => { d.hidden = false; });
+          if (preview) { previewDone(body.querySelector('.ev-act-task'), r); return; }
           const fresh = await Novera.api(base);
           const taskBox = body.querySelector('.ev-act-task');
           if (r?.feedback) {

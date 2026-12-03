@@ -406,6 +406,38 @@ const taskKind = (kind, day, tier) => {
   return C.tierContent(day, tier)?.task?.kind || null;
 };
 
+// ---------- Modo equipe: o administrador e os professores abrem qualquer dia para conferir ----------
+// Sem trava de data e sem salvar nada: a correção aparece, mas não vira entrega nem ponto.
+const previewDay = (req, res) => {
+  const n = dayParam(req);
+  if (!isTaskDay(n) || n === 1) { res.status(404).json({ error: 'Esse dia não tem atividade.' }); return null; }
+  return n;
+};
+const previewTier = (req) => (C.TIERS.includes(req.body?.tier) ? req.body.tier : 'mid');
+
+staffRouter.get('/preview/days/:day', ah(async (req, res) => {
+  const n = previewDay(req, res);
+  if (!n) return;
+  res.json({ content: C.publicDay(n), tier: 'mid', tierLabels: C.TIER_LABELS, submission: null, preview: true });
+}));
+
+staffRouter.post('/preview/days/:day', ah(async (req, res) => {
+  const n = previewDay(req, res);
+  if (!n) return;
+  const tier = previewTier(req);
+  const check = C.checkSubmission(C.tierContent(n, tier).task, req.body || {}, tier);
+  if (check.error) return res.status(400).json({ error: check.error });
+  if (check.needsAudio) return res.status(400).json({ error: 'Essa atividade é de áudio.' });
+  res.json({ preview: true, score: check.score, feedback: check.feedback });
+}));
+
+staffRouter.get('/preview/extras/:day', ah(async (req, res) => {
+  const n = previewDay(req, res);
+  if (!n) return;
+  const extra = C.extraFor(n);
+  res.json({ day: n, extra: { ...extra, minWords: extra.minWords?.mid }, submission: null, preview: true });
+}));
+
 /** Resumo: quantas pessoas se inscreveram e o progresso de cada uma. */
 staffRouter.get('/summary', ah(async (req, res) => {
   const cfg = await challenge.load();

@@ -106,6 +106,7 @@
     };
 
     let me = null;
+    let staffMode = false; // administrador/professor sem cadastro de aluno: vê tudo aberto, sem salvar
 
     // ---------- Calendário ----------
     const grid = $('cal-grid');
@@ -162,6 +163,11 @@
 
     function onChip(type, cell) {
       if (type === 'video') { openVideo(); return; }
+      if (staffMode) {
+        if (type === 'placement') NoveraLevelTest.open({ onDone: (r) => say(`👀 Modo equipe: o teste deu ${r.code}. Nada foi salvo.`) });
+        else NoveraActivity.open({ mode: 'daily', day: cell.n, dateLabel: ddmm(cell.date), preview: true });
+        return;
+      }
       if (!me) { openAuth(); return; }
       const st = chipState(me.days[cell.n]);
       if (st.action === 'locked') { say(`🔒 Dia ${cell.n}: a atividade abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
@@ -193,6 +199,12 @@
         if (n === today) li.setAttribute('aria-current', 'date'); else li.removeAttribute('aria-current');
       });
       taskChips.forEach((b, n) => {
+        if (staffMode) {
+          b.classList.remove('is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
+          b.classList.add('is-now');
+          b.textContent = n === 1 ? '📝 Ver o teste' : '👀 Ver atividade';
+          return;
+        }
         const st = chipState(me?.days?.[n]);
         b.classList.remove('is-now', 'is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
         b.classList.add(st.cls);
@@ -205,10 +217,13 @@
     // ---------- Participante ----------
     async function refresh() {
       try { me = await Novera.api('/api/event/p/me'); } catch (e) { me = null; if (e.status !== 401) say(`⚠️ ${e.message}`); }
-      document.body.classList.toggle('ev-cal-locked', !me);
+      staffMode = !me && isStaff;
+      document.body.classList.toggle('ev-cal-locked', !me && !staffMode);
       $('cal-me').hidden = !me;
-      $('cal-me-logout').hidden = !me;
-      $('cal-login').hidden = Boolean(me);
+      $('cal-staff').hidden = !staffMode;
+      if (staffMode) $('cal-staff-name').textContent = staff.name || staff.username || 'equipe';
+      $('cal-me-logout').hidden = !me && !staffMode;
+      $('cal-login').hidden = Boolean(me) || staffMode;
       if (me) {
         $('cal-me-name').textContent = me.name;
         $('cal-me-points').textContent = String(me.points).replace('.', ',');
@@ -321,6 +336,12 @@
     });
 
     $('cal-me-logout').addEventListener('click', async () => {
+      if (staffMode) {
+        // equipe: sai da conta da plataforma e a página volta a pedir o passaporte
+        await Novera.api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+        window.location.reload();
+        return;
+      }
       await Novera.api('/api/event/p/logout', { method: 'POST' }).catch(() => {});
       await refresh();
       openAuth();
@@ -336,12 +357,25 @@
     $('cal-extras-close').addEventListener('click', () => extrasDialog.close());
     function openExtra(n) {
       if (extrasDialog.open) extrasDialog.close();
-      NoveraActivity.open({ mode: 'extra', day: n, dateLabel: ddmm(dateOf(n)), me, onChange: refresh });
+      NoveraActivity.open({ mode: 'extra', day: n, dateLabel: ddmm(dateOf(n)), me, onChange: refresh, preview: staffMode });
     }
     $('cal-late').addEventListener('click', () => {
-      if (!me) { openAuth(); return; }
       const list = $('cal-extras-list');
       list.replaceChildren();
+      if (staffMode) {
+        // equipe: todas as atividades extras, para conferir
+        TASK_DAYS.filter((n) => n !== 1).forEach((n) => {
+          const li = el('li');
+          const b = el('button', 'ev-extras-btn', `👀 Extra do dia ${n} · ${ddmm(dateOf(n))}`);
+          b.type = 'button';
+          b.addEventListener('click', () => openExtra(n));
+          li.appendChild(b);
+          list.appendChild(li);
+        });
+        showModal(extrasDialog);
+        return;
+      }
+      if (!me) { openAuth(); return; }
       if (!me.extras.length) {
         list.appendChild(el('li', 'ev-extras-empty', me.today < 2 ? 'Assim que um dia passar sem entrega, a atividade extra dele aparece aqui.' : '🎉 Nenhum dia para recuperar. Continue assim!'));
       }
@@ -392,7 +426,7 @@
 
     // ---------- Começa: quem não tem cadastro vê a tela flutuante ----------
     await refresh();
-    if (!me) openAuth();
+    if (!me && !staffMode) openAuth();
 
     if (!isAdmin) return;
     const form = $('cal-upload');

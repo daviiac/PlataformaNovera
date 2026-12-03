@@ -284,6 +284,21 @@ test('painel do evento: só equipe; vê inscritos, progresso, ouve áudios e ava
   assert.equal(staffLogin.data.redirect, '/desafio-painel');
   assert.equal((await viaEvent('GET', '/api/event-admin/summary')).status, 200);
 
+  // modo equipe: abre qualquer dia (mesmo futuro) e as extras, corrige na hora e não salva nada
+  const before = (await db.one('SELECT COUNT(*)::int AS n FROM challenge_submissions')).n;
+  const future = await viaEvent('GET', '/api/event-admin/preview/days/20');
+  assert.equal(future.status, 200);
+  assert.ok(!JSON.stringify(future.data).includes('"a":'), 'nem a equipe recebe o gabarito no navegador');
+  const answers = C.tierContent(2, 'adv').task.questions.map((q) => q.a);
+  const graded = await viaEvent('POST', '/api/event-admin/preview/days/2', { json: { tier: 'adv', answers, open: ['one two', 'three four'] } });
+  assert.equal(graded.status, 200);
+  assert.equal(graded.data.score.correct, graded.data.score.total);
+  assert.equal((await viaEvent('GET', '/api/event-admin/preview/extras/3')).status, 200);
+  assert.equal((await viaEvent('GET', '/api/event-admin/preview/days/6')).status, 404, 'dia de encontro não tem atividade');
+  assert.equal((await db.one('SELECT COUNT(*)::int AS n FROM challenge_submissions')).n, before, 'nada foi salvo');
+  // participante do desafio não usa o modo equipe
+  assert.equal((await c('GET', '/api/event-admin/preview/days/2')).status, 401);
+
   const admin = client();
   assert.equal((await admin('POST', '/api/auth/login', { json: { identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } })).status, 200);
   const page = await admin('GET', '/desafio-painel');
