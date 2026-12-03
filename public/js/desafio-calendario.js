@@ -1,8 +1,9 @@
 /* Calendário do Desafio dos 21 dias (tela de teste aberta por "Garantir meu passaporte").
    Domingo antes do início: vídeo de boas-vindas (o administrador envia por aqui).
-   Dia 1: teste de nivelamento. Dias 2 a 21: atividade do dia, atividades surpresa (dias 7, 14 e 18) e
-   encontros de conversação às 10h (dias 6 e 13). 05/02 (25 dias depois do início): resultado do desafio.
-   Os links das atividades ainda não existem: os botões só avisam. */
+   Dia 1: teste de nivelamento. Dias com atividade: abrem só no próprio dia (o servidor decide).
+   Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade surpresa (só o nome).
+   Dia que passou sem entrega: recupera com uma atividade extra (0,5 ponto).
+   05/02 (25 dias depois do início): resultado do desafio. */
 (function (root) {
   'use strict';
 
@@ -10,17 +11,17 @@
   const TOTAL = 21;
   const MEET_DAYS = [6, 13];
   const SURPRISE_DAYS = [7, 14, 18];
+  const TASK_DAYS = [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
-  const POINTS = { link: '1 ponto', surprise: '2 pontos', meet: '3 pontos' };
   const WEEKDAYS_EN = S.WEEKDAYS; // em inglês, por extenso
 
-  /** O que acontece no dia n (1 a 21) do desafio. */
+  /** O que acontece no dia n (1 a 21) do desafio. Encontros e surpresas são só o nome (sem link). */
   function dayPlan(n) {
     if (n === 1) return [{ type: 'placement', label: '📝 Teste de nivelamento' }];
-    if (n === TOTAL) return [];
-    if (MEET_DAYS.includes(n)) return [{ type: 'meet', label: '🗣️ Encontro 10h' }];
-    const items = [{ type: 'link', label: '🔗 Atividade' }];
-    if (SURPRISE_DAYS.includes(n)) items.push({ type: 'surprise', label: '😮 Surpresa' });
+    if (MEET_DAYS.includes(n)) return [{ type: 'meet', label: '🗣️ Encontro de conversação' }];
+    const items = [];
+    if (TASK_DAYS.includes(n)) items.push({ type: 'link', label: '▶ Atividade' });
+    if (SURPRISE_DAYS.includes(n)) items.push({ type: 'surprise', label: '😮 Atividade surpresa' });
     return items;
   }
 
@@ -49,7 +50,19 @@
     return cells;
   }
 
-  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, RESULT_OFFSET, POINTS, WEEKDAYS_EN, dayPlan, calendarCells };
+  /** Texto e ação do botão de atividade conforme a situação do dia (vinda do servidor). */
+  function chipState(status) {
+    switch (status) {
+      case 'today': return { label: '▶ Fazer agora', cls: 'is-now', action: 'open' };
+      case 'done': return { label: '✔ Feito · +1', cls: 'is-done', action: 'none' };
+      case 'recovered': return { label: '♻️ Recuperado · +0,5', cls: 'is-recovered', action: 'none' };
+      case 'missed': return { label: '⏰ Recuperar', cls: 'is-missed', action: 'extra' };
+      case 'closed': return { label: 'Encerrado', cls: 'is-closed', action: 'none' };
+      default: return { label: '🔒 Atividade', cls: 'is-locked', action: 'locked' };
+    }
+  }
+
+  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, dayPlan, calendarCells, chipState };
   if (typeof module !== 'undefined' && module.exports) { module.exports = logic; return; }
 
   // ---------------------------------------------------------------- navegador
@@ -60,49 +73,49 @@
     if (text != null) n.textContent = text;
     return n;
   };
-
-  const MESSAGES = {
-    link: (n) => `🔗 Dia ${n}: o link da atividade aparece aqui no dia, das 07h00 às 23h59. Vale ${POINTS.link} (atrasada vale 0,5).`,
-    surprise: (n) => `😮 Dia ${n}: a atividade surpresa é revelada no grupo do WhatsApp, com prazo reduzido. Vale ${POINTS.surprise}.`,
-    meet: (n) => `🗣️ Dia ${n}: encontro oficial de conversação às 10h. O link aparece aqui no dia. Vale ${POINTS.meet}.`,
-  };
+  const showModal = (d) => { if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); } };
+  const ddmm = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
 
   (async () => {
     let event = { active: false };
-    let me = null;
+    let staff = null;
     try {
-      [event, me] = await Promise.all([
+      [event, staff] = await Promise.all([
         Novera.api('/api/event/challenge'),
-        Novera.api('/api/auth/me').catch(() => null),
+        Novera.api('/api/auth/me').then((r) => r.user).catch(() => null),
       ]);
     } catch { /* fica como fechado */ }
 
     if (!event?.active) { $('cal-closed').hidden = false; return; }
     $('cal-open').hidden = false;
-    const isAdmin = me?.user?.role === 'admin';
+    const isAdmin = staff?.role === 'admin';
+    const isStaff = isAdmin || staff?.role === 'teacher';
     const start = event.eventDate;
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const dateOf = (n) => S.addDays(start, n - 1);
 
     S.mountZap(document.querySelector('.ev-cal-head .ev-title-main'));
     $('cal-period').textContent = `${S.formatPeriod(start, S.addDays(start, TOTAL - 1))} · 21 dias de imersão no inglês`;
     $('cal-count-label').textContent = `Começa em ${S.formatDay(start)}`;
     S.renderCountdown($('cal-count'), start, { onDone: () => { $('cal-count-wrap').hidden = true; } });
 
-    // ---------- Calendário ----------
     const note = $('cal-note');
     const say = (text) => {
       note.textContent = text;
       note.classList.remove('is-pop');
       requestAnimationFrame(() => note.classList.add('is-pop'));
     };
+
+    let me = null;
+
+    // ---------- Calendário ----------
     const grid = $('cal-grid');
     const dayCells = [];
+    const taskChips = new Map(); // dia → botão da atividade
+    const cellOf = new Map();
     calendarCells(start).forEach((cell, idx) => {
       const li = el('li', cell.blank ? 'ev-cal-day is-blank' : 'ev-cal-day');
       li.style.setProperty('--i', idx);
       if (cell.blank) { li.setAttribute('aria-hidden', 'true'); grid.appendChild(li); return; }
-      if (cell.date < today) li.classList.add('is-past');
-      if (cell.date === today) { li.classList.add('is-today'); li.setAttribute('aria-current', 'date'); }
       if (cell.n === 1) li.classList.add('is-first');
       if (cell.n === TOTAL) li.classList.add('is-last');
       if (cell.welcome) li.classList.add('is-welcome');
@@ -123,25 +136,83 @@
       }
       const chips = el('div', 'ev-cal-chips');
       cell.plan.forEach((item) => {
-        const b = el('button', `ev-chip ev-chip-${item.type}`, item.label);
+        // encontros e surpresas: só o nome, sem link
+        if (item.type === 'meet' || item.type === 'surprise') { chips.appendChild(el('span', `ev-chip ev-chip-${item.type} is-label`, item.label)); return; }
+        const b = el('button', `ev-chip ev-chip-${item.type === 'placement' ? 'placement' : item.type}`, item.label);
         b.type = 'button';
-        b.addEventListener('click', () => {
-          if (item.type === 'video') openVideo();
-          else if (item.type === 'placement') NoveraLevelTest.open({ onDone: () => showLevel(true) });
-          else say(MESSAGES[item.type](cell.n));
-        });
+        b.addEventListener('click', () => onChip(item.type, cell));
+        if (item.type === 'link' || item.type === 'placement') taskChips.set(cell.n, b);
         chips.appendChild(b);
       });
       if (cell.plan.length) li.appendChild(chips);
       grid.appendChild(li);
       dayCells.push(li);
+      if (cell.n) cellOf.set(cell.n, li);
     });
 
-    // ---------- Nível validado no teste de nivelamento: em destaque acima do calendário ----------
+    function onChip(type, cell) {
+      if (type === 'video') { openVideo(); return; }
+      if (!me) { openAuth(); return; }
+      const st = chipState(me.days[cell.n]);
+      if (st.action === 'locked') { say(`🔒 Dia ${cell.n}: a atividade abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
+      if (st.action === 'none') {
+        say(me.days[cell.n] === 'closed' ? `Dia ${cell.n}: encerrado.` : `✔ Dia ${cell.n}: atividade entregue. Bom trabalho!`);
+        return;
+      }
+      if (st.action === 'extra') { openExtra(cell.n); return; }
+      if (type === 'placement') {
+        NoveraLevelTest.open({ onDone: savePlacement });
+        return;
+      }
+      NoveraActivity.open({ mode: 'daily', day: cell.n, dateLabel: ddmm(cell.date), me, onChange: refresh });
+    }
+
+    async function savePlacement(r) {
+      try {
+        await Novera.api('/api/event/p/days/1/level', { method: 'POST', body: { level: r.code, correct: r.correct, total: r.total } });
+      } catch (e) { say(`⚠️ ${e.message}`); }
+      await refresh();
+      showLevel(true);
+    }
+
+    function paint() {
+      const today = me?.today;
+      cellOf.forEach((li, n) => {
+        li.classList.toggle('is-past', Boolean(today) && n < today);
+        li.classList.toggle('is-today', n === today);
+        if (n === today) li.setAttribute('aria-current', 'date'); else li.removeAttribute('aria-current');
+      });
+      taskChips.forEach((b, n) => {
+        const st = chipState(me?.days?.[n]);
+        b.classList.remove('is-now', 'is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
+        b.classList.add(st.cls);
+        b.textContent = n === 1 && st.action === 'open' ? '📝 Fazer o teste' : (n === 1 && st.action === 'locked' ? '📝 Teste de nivelamento' : st.label);
+      });
+      const extras = me?.extras || [];
+      $('cal-late-sub').textContent = extras.length ? `Você tem ${extras.length} ${extras.length === 1 ? 'dia' : 'dias'} para recuperar →` : 'Então faça a atividade extra →';
+    }
+
+    // ---------- Participante ----------
+    async function refresh() {
+      try { me = await Novera.api('/api/event/p/me'); } catch (e) { me = null; if (e.status !== 401) say(`⚠️ ${e.message}`); }
+      document.body.classList.toggle('ev-cal-locked', !me);
+      $('cal-me').hidden = !me;
+      if (me) {
+        $('cal-me-name').textContent = me.name;
+        $('cal-me-points').textContent = String(me.points).replace('.', ',');
+        $('cal-me-today').textContent = me.today >= 1 && me.today <= TOTAL ? `📅 Hoje é o dia ${me.today}` : (me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado');
+      }
+      paint();
+      showLevel(false);
+      return me;
+    }
+
+    // ---------- Nível do teste de nivelamento: em destaque acima do calendário ----------
     function showLevel(fresh) {
-      const r = NoveraLevelTest.saved();
       const box = $('cal-level');
-      if (!r) { box.hidden = true; return; }
+      const lv = NoveraLevelTest.LEVELS.findIndex((l) => l.code === me?.level);
+      if (lv < 0) { box.hidden = true; return; }
+      const r = NoveraLevelTest.LEVELS[lv];
       box.replaceChildren();
       const badge = el('div', 'ev-cal-level-badge');
       const main = el('span', 'ev-title-main');
@@ -152,27 +223,139 @@
       info.append(
         el('span', 'ev-cal-level-label', '🎯 Seu nível de inglês'),
         el('strong', 'ev-cal-level-name', `${r.code} · ${r.name}`),
-        el('span', 'ev-cal-level-desc', r.pt),
+        el('span', 'ev-cal-level-desc', `${r.pt} As atividades abrem na faixa ${me.tierLabels[me.tier]}.`),
       );
       const scale = el('ol', 'ev-lt-scale');
       scale.setAttribute('aria-label', 'Escala de níveis do A1 ao C1');
-      NoveraLevelTest.LEVELS.forEach((lv, i) => {
-        const li = el('li', i === r.index ? 'is-on' : (i < r.index ? 'is-below' : ''), lv.code);
-        if (i === r.index) li.setAttribute('aria-current', 'step');
+      NoveraLevelTest.LEVELS.forEach((l, i) => {
+        const li = el('li', i === lv ? 'is-on' : (i < lv ? 'is-below' : ''), l.code);
+        if (i === lv) li.setAttribute('aria-current', 'step');
         scale.appendChild(li);
       });
       info.appendChild(scale);
-      const again = el('button', 'ev-cal-level-again', '↻ Refazer teste');
-      again.type = 'button';
-      again.addEventListener('click', () => NoveraLevelTest.open({ onDone: () => showLevel(true) }));
-      box.append(badge, info, again);
+      box.append(badge, info);
       box.hidden = false;
       box.classList.toggle('is-new', Boolean(fresh));
       if (fresh) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    showLevel(false);
 
-    $('cal-late').addEventListener('click', () => say('⏰ A atividade extra para recuperar pontos aparece aqui durante o desafio.'));
+    // ---------- Cadastro e entrada (tela flutuante) ----------
+    const auth = $('cal-auth');
+    let mode = 'new';
+    const setMode = (m) => {
+      mode = m;
+      $('cal-auth-tab-new').classList.toggle('is-on', m === 'new');
+      $('cal-auth-tab-old').classList.toggle('is-on', m === 'old');
+      $('cal-auth-tab-new').setAttribute('aria-selected', String(m === 'new'));
+      $('cal-auth-tab-old').setAttribute('aria-selected', String(m === 'old'));
+      auth.classList.toggle('is-login', m === 'old');
+      $('cal-auth-pass').autocomplete = m === 'new' ? 'new-password' : 'current-password';
+      $('cal-auth-submit').textContent = m === 'new' ? '🎟️ Garantir meu passaporte' : 'Entrar no desafio →';
+      $('cal-auth-error').textContent = '';
+    };
+    $('cal-auth-tab-new').addEventListener('click', () => setMode('new'));
+    $('cal-auth-tab-old').addEventListener('click', () => setMode('old'));
+    auth.addEventListener('cancel', (e) => { if (!me) e.preventDefault(); }); // sem cadastro, a tela não fecha com Esc
+
+    const checks = $('cal-auth-checks');
+    const paintChecks = () => {
+      const pw = $('cal-auth-pass').value;
+      const res = PasswordPolicy.check(pw, { name: $('cal-auth-name').value });
+      const list = [{ label: 'Pelo menos 8 caracteres', ok: pw.length >= 8 }, ...res.checks,
+        { label: 'As duas senhas iguais', ok: pw.length > 0 && pw === $('cal-auth-pass2').value }];
+      checks.replaceChildren(...list.map((c) => el('li', c.ok ? 'is-ok' : '', `${c.ok ? '✔' : '•'} ${c.label}`)));
+      return list.every((c) => c.ok);
+    };
+    ['cal-auth-pass', 'cal-auth-pass2', 'cal-auth-name'].forEach((id) => $(id).addEventListener('input', () => { if (mode === 'new') paintChecks(); }));
+    paintChecks();
+
+    function openAuth() {
+      $('cal-auth-staff').hidden = !isStaff;
+      showModal(auth);
+      setTimeout(() => $('cal-auth-name').focus(), 50);
+    }
+
+    $('cal-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = $('cal-auth-error');
+      errBox.textContent = '';
+      const name = $('cal-auth-name').value.trim();
+      const password = $('cal-auth-pass').value;
+      if (!name || !password) { errBox.textContent = 'Preencha o nome e a senha.'; return; }
+      if (mode === 'new') {
+        if (!paintChecks()) { errBox.textContent = 'A senha ainda não cumpre todos os itens da lista.'; return; }
+        if (!$('cal-auth-consent').checked) { errBox.textContent = 'Marque a caixa de confirmação para continuar.'; return; }
+      }
+      const btn = $('cal-auth-submit');
+      btn.disabled = true;
+      try {
+        await Novera.api(mode === 'new' ? '/api/event/p/register' : '/api/event/p/login', {
+          method: 'POST',
+          body: mode === 'new' ? { name, password, confirm: $('cal-auth-pass2').value, consent: true } : { name, password },
+        });
+        $('cal-auth-form').reset();
+        paintChecks();
+        await refresh();
+        if (me) { auth.close(); say(mode === 'new' ? `🎉 Passaporte garantido, ${me.name}! Este é o seu calendário.` : `👋 Bem-vindo de volta, ${me.name}!`); }
+      } catch (err) {
+        errBox.textContent = err.message;
+        if (err.code === 'NAME_TAKEN') setTimeout(() => setMode('old'), 1800);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('cal-me-logout').addEventListener('click', async () => {
+      await Novera.api('/api/event/p/logout', { method: 'POST' }).catch(() => {});
+      await refresh();
+      openAuth();
+    });
+
+    // ---------- Apagar cadastro (LGPD) ----------
+    const del = $('cal-del');
+    $('cal-me-delete').addEventListener('click', () => { $('cal-del-error').textContent = ''; showModal(del); });
+    $('cal-del-close').addEventListener('click', () => del.close());
+    $('cal-del-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await Novera.api('/api/event/p/me', { method: 'DELETE', body: { password: $('cal-del-pass').value } });
+        $('cal-del-form').reset();
+        del.close();
+        await refresh();
+        say('Seu cadastro e todos os seus dados do desafio foram apagados.');
+        openAuth();
+      } catch (err) { $('cal-del-error').textContent = err.message; }
+    });
+
+    // ---------- Atividade (janela) ----------
+    const act = $('cal-act');
+    $('cal-act-close').addEventListener('click', () => act.close());
+    act.addEventListener('close', () => NoveraActivity.close());
+
+    // ---------- Recuperar pontos: atividades extras ----------
+    const extrasDialog = $('cal-extras');
+    $('cal-extras-close').addEventListener('click', () => extrasDialog.close());
+    function openExtra(n) {
+      if (extrasDialog.open) extrasDialog.close();
+      NoveraActivity.open({ mode: 'extra', day: n, dateLabel: ddmm(dateOf(n)), me, onChange: refresh });
+    }
+    $('cal-late').addEventListener('click', () => {
+      if (!me) { openAuth(); return; }
+      const list = $('cal-extras-list');
+      list.replaceChildren();
+      if (!me.extras.length) {
+        list.appendChild(el('li', 'ev-extras-empty', me.today < 2 ? 'Assim que um dia passar sem entrega, a atividade extra dele aparece aqui.' : '🎉 Nenhum dia para recuperar. Continue assim!'));
+      }
+      me.extras.forEach((n) => {
+        const li = el('li');
+        const b = el('button', 'ev-extras-btn', `⏰ Recuperar o dia ${n} · ${ddmm(dateOf(n))}`);
+        b.type = 'button';
+        b.addEventListener('click', () => openExtra(n));
+        li.appendChild(b);
+        list.appendChild(li);
+      });
+      showModal(extrasDialog);
+    });
 
     // ---------- Raios: de vez em quando um raio branco desce e dá um choque num dia ----------
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -190,7 +373,7 @@
       setTimeout(() => { strike(); setInterval(strike, 2100); }, 1900);
     }
 
-    // ---------- Vídeo do 1º dia ----------
+    // ---------- Vídeo de boas-vindas ----------
     const dialog = $('cal-video');
     const player = $('cal-video-player');
     let hasVideo = Boolean(event.hasVideo);
@@ -203,10 +386,14 @@
     };
     function openVideo() {
       showVideo();
-      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+      showModal(dialog);
     }
     $('cal-video-close').addEventListener('click', () => { player.pause(); dialog.close(); });
     dialog.addEventListener('close', () => player.pause());
+
+    // ---------- Começa: quem não tem cadastro vê a tela flutuante ----------
+    await refresh();
+    if (!me) openAuth();
 
     if (!isAdmin) return;
     const form = $('cal-upload');

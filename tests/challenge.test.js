@@ -321,8 +321,14 @@ test('calendário: nivelamento no dia 1, vídeo no domingo antes, regras nos out
   for (const n of [2, 3, 4, 5, 8, 9, 10, 11, 12, 15, 16, 17, 19, 20]) {
     assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link'], `dia ${n}: atividade do dia`);
   }
-  for (const n of [7, 14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: surpresa`);
-  for (const n of [6, 13]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['meet'], `dia ${n}: encontro 10h`);
+  for (const n of [14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: atividade + surpresa`);
+  assert.deepEqual(cal.dayPlan(7).map((i) => i.type), ['surprise'], 'dia 7: só a surpresa');
+  for (const n of [6, 13]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['meet'], `dia ${n}: encontro`);
+  // encontros e surpresas: só o nome, sem link
+  const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
+  assert.match(calJs, /item\.type === 'meet' \|\| item\.type === 'surprise'\) \{ chips\.appendChild\(el\('span'/);
+  // o calendário e o servidor concordam sobre quais dias têm atividade
+  assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');
   // nada do aplicativo GymRats
   for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !/gymrats/i.test(i.label)));
@@ -382,7 +388,8 @@ test('teste de nivelamento: 21 perguntas, sobe quando acerta, desce quando erra 
   assert.match(ltSrc, /'ev-lt-scale'/);
   assert.match(ltSrc, /localStorage\.setItem\(STORE/, 'guarda o nível só quando termina');
   const calSrc = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
-  assert.match(calSrc, /NoveraLevelTest\.open\(\{ onDone: \(\) => showLevel\(true\) \}\)/);
+  assert.match(calSrc, /NoveraLevelTest\.open\(\{ onDone: savePlacement \}\)/);
+  assert.match(calSrc, /\/api\/event\/p\/days\/1\/level/, 'o nível do teste fica guardado no servidor');
   assert.doesNotMatch(calSrc, /b\.textContent = `✅ Nível/, 'o selo do dia continua "Teste de nivelamento"');
   const calPage = fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8');
   assert.ok(calPage.indexOf('id="cal-level"') < calPage.indexOf('id="cal-grid"'), 'destaque do nível fica em cima do calendário');

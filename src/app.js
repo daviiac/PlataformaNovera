@@ -29,7 +29,8 @@ const CSP = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   `img-src 'self' data:${storageOrigin}${YT_IMG}`,
-  `media-src 'self'${storageOrigin}`,
+  // blob: ouvir a gravação antes de enviar (Desafio dos 21 dias); o áudio nunca sai do navegador nesse momento.
+  `media-src 'self' blob:${storageOrigin}`,
   `frame-src 'self'${storageOrigin}${YT_FRAME}${CANVA_FRAME}`,
   `connect-src 'self'${storageOrigin}`,
   "object-src 'none'",
@@ -51,8 +52,13 @@ const SECURITY_HEADERS = {
   ...(config.IS_PRODUCTION ? { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains' } : {}),
 };
 
+// Microfone: só a tela do calendário do Desafio dos 21 dias pode pedir (gravação das atividades de fala).
+const MIC_PAGES = new Set(['/desafio-calendario', '/desafio-calendario.html']);
+const MIC_POLICY = SECURITY_HEADERS['Permissions-Policy'].replace('microphone=()', 'microphone=(self)');
+
 app.use((req, res, next) => {
   res.set(SECURITY_HEADERS);
+  if (MIC_PAGES.has(req.path)) res.set('Permissions-Policy', MIC_POLICY);
   // Respostas da API podem conter dados do usuário: nunca guardar em cache compartilhado.
   if (req.path.startsWith('/api/')) res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
   next();
@@ -136,6 +142,10 @@ app.use('/api/materials', require('./routes/materials'));
 app.use('/api/activities', require('./routes/activities'));
 // Desafio dos 21 dias (tela dividida da tela inicial): público só leitura; ajustes só no Painel Admin.
 const challengeRoutes = require('./routes/challenge');
+// Participantes do desafio (cadastro só com nome e senha) e o painel do evento (administrador e professores).
+const eventRoutes = require('./routes/challenge-event');
+app.use('/api/event/p', eventRoutes.participantRouter);
+app.use('/api/event-admin', eventRoutes.staffRouter);
 app.use('/api/event', challengeRoutes.publicRouter);
 app.use('/api/admin/challenge', challengeRoutes.adminRouter);
 app.use('/api/admin', require('./routes/admin'));
@@ -167,6 +177,9 @@ const teacherPage = (file) => (req, res) => {
 };
 app.get(['/professor', '/professor.html'], teacherPage('professor.html'));
 app.get('/professor/professor.js', teacherPage('professor.js'));
+// Painel do Desafio dos 21 dias: inscritos, progresso e avaliação das entregas.
+app.get(['/desafio-painel', '/desafio-painel.html'], teacherPage('desafio-painel.html'));
+app.get('/desafio-painel/desafio-painel.js', teacherPage('desafio-painel.js'));
 
 // Na Vercel os arquivos de /public saem direto da CDN; localmente o Express os serve.
 // Páginas HTML nunca ficam em cache: assim o navegador sempre recebe os cabeçalhos de
