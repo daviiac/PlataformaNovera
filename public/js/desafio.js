@@ -88,5 +88,15 @@
     if (n === dayN) li.setAttribute('aria-current', 'date');
     journey.appendChild(li);
   }
-  // "Garantir meu passaporte" são links diretos para o WhatsApp da Novera (no próprio HTML).
+  // "Garantir meu passaporte": no site são links diretos para o WhatsApp (no próprio HTML);
+  // no ambiente de teste (localhost) levam à segunda tela, o calendário.
+  const go = S.passportTarget(window.location.hostname);
+  if (!go.newTab) {
+    ['ev-apply-hero', 'ev-apply-final'].forEach((id) => {
+      const a = $(id);
+      a.href = go.url;
+      a.removeAttribute('target');
+      a.removeAttribute('rel');
+    });
+  }
 })();

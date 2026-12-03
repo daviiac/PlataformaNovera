@@ -302,11 +302,18 @@ test('Garantir meu passaporte abre o WhatsApp da Novera com a mensagem pronta', 
     assert.ok(tag.includes(`href="${wa}"`), `${id} vai para o WhatsApp`);
     assert.ok(tag.includes('target="_blank"') && tag.includes('rel="noopener"'), `${id} abre em outra aba`);
   }
-  // a página do evento não leva mais para a tela do calendário (que segue em construção)
+  // no HTML (o que o site entrega) não há link para a tela do calendário
   assert.doesNotMatch(page, /desafio-calendario/);
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /desafio-calendario/);
-  // na tela inicial, o botão da folha também abre o WhatsApp
-  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8'), /closest\?\.\('\.split-cta-event'\)[\s\S]{0,80}root\.open\(WHATSAPP_URL, '_blank', 'noopener'\)/);
+  // no site: WhatsApp em outra aba; no ambiente de teste (localhost): a segunda tela, o calendário
+  for (const host of ['plataformanovera.vercel.app', 'plataforma.noveraacademy.com.br']) {
+    assert.deepEqual(split.passportTarget(host), { url: wa, newTab: true }, host);
+  }
+  for (const host of ['localhost', '127.0.0.1', 'LOCALHOST']) {
+    assert.deepEqual(split.passportTarget(host), { url: '/desafio-calendario', newTab: false }, host);
+  }
+  const homeJs = fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8');
+  assert.match(homeJs, /closest\?\.\('\.split-cta-event'\)[\s\S]{0,80}passportTarget\(root\.location\.hostname\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /S\.passportTarget\(window\.location\.hostname\)/);
 });
 
 test('calendário: nivelamento no dia 1, vídeo no domingo antes, regras nos outros dias e resultado em 05/02', () => {
