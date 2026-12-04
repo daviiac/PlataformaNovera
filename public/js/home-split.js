@@ -11,18 +11,9 @@
 
   const EXPAND_MS = 750; // duração da ampliação da metade escolhida
   const TARGETS = { event: '/desafio', platform: null }; // null = revela a plataforma por baixo
-  // "Garantir meu passaporte": conversa no WhatsApp da Novera já com a mensagem escrita
-  const WHATSAPP_URL = `https://wa.me/554896864208?text=${encodeURIComponent('Oi, eu quero participar do evento 21 dias da Novera!')}`;
+  // "Garantir meu passaporte": leva à segunda tela, o calendário do desafio (cadastro e atividades)
   const CALENDAR_URL = '/desafio-calendario';
-  const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
-
-  /**
-   * Para onde vai o "Garantir meu passaporte": no site, o WhatsApp da Novera (outra aba);
-   * no ambiente de teste (localhost), a segunda tela — o calendário, que ainda está em construção.
-   */
-  const passportTarget = (hostname) => (LOCAL_HOSTS.includes(String(hostname || '').toLowerCase())
-    ? { url: CALENDAR_URL, newTab: false }
-    : { url: WHATSAPP_URL, newTab: true });
+  const passportTarget = () => ({ url: CALENDAR_URL, newTab: false });
   const SIDES = ['event', 'platform'];
   const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -162,7 +153,7 @@
   }
 
   const logic = {
-    EXPAND_MS, TARGETS, WHATSAPP_URL, CALENDAR_URL, passportTarget, initialState, reduce, destination, formatPeriod, formatDay, addDays, eventStart, countdown,
+    EXPAND_MS, TARGETS, CALENDAR_URL, passportTarget, initialState, reduce, destination, formatPeriod, formatDay, addDays, eventStart, countdown,
     renderCountdown, mountZap, WEEKDAYS, weekdayIndex, weekday,
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = logic; return; }
@@ -302,7 +293,7 @@
       b.addEventListener('focus', () => apply(reduce(state, { type: 'hover', side })));
       b.addEventListener('blur', () => apply(reduce(state, { type: 'leave', side })));
       b.addEventListener('click', (e) => {
-        // "Garantir meu passaporte": WhatsApp no site (calendário no localhost); o resto da folha leva à página do evento
+        // "Garantir meu passaporte" abre o calendário do desafio; o resto da folha leva à página do evento
         if (side === 'event' && e.target.closest?.('.split-cta-event')) {
           const go = passportTarget(root.location.hostname);
           if (go.newTab) root.open(go.url, '_blank', 'noopener');
