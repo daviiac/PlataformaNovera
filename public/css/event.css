@@ -538,7 +538,7 @@ html.split-open, html.split-open body { overflow: hidden; }
 .ev-cal-head .ev-21 { font-size: clamp(5rem, 10vw, 8rem); }
 .ev-cal-period { margin: 0; font-size: 1.05rem; color: rgba(255, 255, 255, 0.82); }
 
-.ev-cal-body { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.ev-cal-body { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
 .ev-cal-side { display: flex; flex-direction: column; gap: 0.9rem; }
 .ev-cal-card {
   display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.1rem; border-radius: 16px; text-align: left;
@@ -553,8 +553,10 @@ button.ev-cal-card:hover { transform: translateY(-3px); border-color: rgba(214, 
 .ev-cal-card-title { font-size: 0.95rem; margin-bottom: 0.25rem; }
 .ev-cal-card-late { border-color: rgba(255, 196, 120, 0.55); background: rgba(255, 170, 70, 0.1); }
 .ev-cal-legend, .ev-cal-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.ev-cal-legend li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.ev-cal-legend em { font-style: normal; font-size: 0.82rem; color: rgba(255, 255, 255, 0.75); white-space: nowrap; }
+/* legenda: todos os selos com a mesma largura e os pontos alinhados à direita dentro do selo */
+.ev-cal-legend .ev-chip { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.45rem 0.75rem; border-radius: 12px; }
+.ev-cal-legend .ev-chip span { color: #fff; font-size: 0.8rem; white-space: normal; text-align: left; }
+.ev-cal-legend em { flex-shrink: 0; font-style: normal; font-size: 0.74rem; font-weight: 500; color: rgba(255, 255, 255, 0.78); white-space: nowrap; }
 .ev-cal-rules li { font-size: 0.88rem; color: rgba(255, 255, 255, 0.8); padding-left: 1.1rem; position: relative; }
 .ev-cal-rules li::before { content: "✦"; position: absolute; left: 0; color: #dcc2ff; }
 
@@ -717,6 +719,13 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-cal-page .ev-nav > .ev-back:not(.ev-logout) { margin-left: auto; }
 .ev-cal-page .ev-nav { gap: 0.6rem; }
 .ev-cal-page .ev-nav .brand { margin-right: 0.9rem; }
+/* celular: logo e os dois botões cabem na mesma linha, sem passar da borda */
+@media (max-width: 560px) {
+  .ev-cal-page .ev-nav { gap: 0.4rem; padding-inline: 12px; }
+  .ev-cal-page .ev-nav .brand { margin-right: 0; }
+  .ev-cal-page .ev-nav .brand-logo { height: 30px; }
+  .ev-cal-page .ev-nav .ev-back { font-size: 0.82rem; padding: 0.4rem 0.7rem; }
+}
 .ev-logout { background: none; font: inherit; font-size: 0.92rem; cursor: pointer; }
 .ev-staff { border-color: rgba(110, 220, 255, 0.6); font-size: 0.92rem; }
 .ev-staff-link { color: #9fe6ff; font-weight: 600; white-space: nowrap; }
@@ -724,7 +733,10 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-cal-login[hidden] { display: none; }
 .ev-auth { position: relative; }
 .ev-auth-x { position: absolute; top: 0.8rem; right: 0.8rem; }
-.ev-cal-rule { margin: 0.8rem 0 0; font-size: 0.82rem; line-height: 1.4; color: rgba(255, 255, 255, 0.78); }
+/* regras do card da legenda: ícone numa coluna e texto alinhado na outra */
+.ev-cal-rule { list-style: none; margin: 0.8rem 0 0; padding: 0.8rem 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 0.45rem; }
+.ev-cal-rule li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); align-items: start; }
+.ev-cal-rule li span { font-size: 0.82rem; line-height: 1.4; color: rgba(255, 255, 255, 0.78); }
 body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur(5px); pointer-events: none; user-select: none; }
 
 /* estados do botão de atividade no calendário (o servidor diz a situação de cada dia) */
@@ -938,7 +950,7 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 /* Telas médias (notebook pequeno, tablet deitado): a lateral vai para cima e o calendário usa a largura toda */
 @media (max-width: 1180px) {
   .ev-cal-body { grid-template-columns: 1fr; }
-  .ev-cal-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .ev-cal-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
 }
 /* Tablet em pé e celular: os dias viram cartões em lista (3 colunas no tablet, 2 no celular),
    sem a linha dos dias da semana — cada cartão já mostra o seu (ex.: "Monday · 11/01") */
@@ -950,6 +962,8 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
   .ev-cal-day { min-height: 124px; }
   .ev-cal-day-head { flex-direction: row; align-items: center; justify-content: space-between; }
   .ev-cal-wd { display: inline; }
+  /* com a lateral em 2 colunas, o card "atrasado" ocupa a linha toda em vez de ficar sozinho pela metade */
+  .ev-cal-card-late { grid-column: 1 / -1; }
   .ev-cal-head .ev-21 { font-size: clamp(4.5rem, 14vw, 6.5rem); }
 }
 @media (max-width: 600px) {
@@ -1069,3 +1083,10 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-panel-review { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .ev-panel-review textarea { flex-basis: 100%; padding: 0.6rem 0.75rem; border-radius: 12px; font: inherit; font-size: 0.9rem; color: #fff; resize: vertical; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.28); }
 @media (max-width: 600px) { .ev-panel-subs { grid-template-columns: 1fr; } }
+/* celular: logo e os botões do topo do painel cabem na linha, sem passar da borda */
+@media (max-width: 560px) {
+  .ev-panel-page .ev-nav { gap: 0.5rem; padding-inline: 12px; }
+  .ev-panel-page .ev-nav .brand-logo { height: 30px; }
+  .ev-panel-nav { gap: 0.4rem; }
+  .ev-panel-nav .ev-back { font-size: 0.82rem; padding: 0.4rem 0.7rem; }
+}
