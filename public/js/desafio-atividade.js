@@ -19,10 +19,52 @@
   const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
   const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+  // ---------------------------------------------------------------- áudios gravados (voz neural Kokoro)
+  /* Os textos em inglês do desafio já têm áudio pronto, gerado com a voz neural gratuita Kokoro
+     (scripts/tts), com sotaques americano e britânico misturados. O índice liga cada texto (pelo SHA-1)
+     ao seu MP3. Texto sem áudio pronto cai na voz do navegador, logo abaixo. */
+  const CLIPS = {
+    list: null,
+    found: new Map(), // texto → { src, accent, gender } ou null
+    load() {
+      this.list = this.list || fetch('/audio/desafio/manifest.json', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+      return this.list;
+    },
+    async key(text) {
+      const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+    },
+    async find(text) {
+      if (this.found.has(text)) return this.found.get(text);
+      let clip = null;
+      try {
+        if (window.crypto?.subtle) {
+          const [list, key] = await Promise.all([this.load(), this.key(text)]);
+          clip = list[key] || null;
+        }
+      } catch { clip = null; }
+      this.found.set(text, clip);
+      return clip;
+    },
+  };
+  const player = typeof Audio !== 'undefined' ? new Audio() : null;
+  if (player) player.preload = 'auto';
+  const ACCENT = { us: 'Sotaque americano', uk: 'Sotaque britânico' };
+  /** Mostra o sotaque do áudio (quando ele existe) dentro de `host`. */
+  function accentTag(text, host, { mini = false } = {}) {
+    CLIPS.find(text).then((c) => {
+      if (!c || !ACCENT[c.accent]) return;
+      const tag = el('span', mini ? 'ev-act-accent ev-act-accent-mini' : 'ev-act-accent', mini ? c.accent.toUpperCase() : `🎙️ ${ACCENT[c.accent]}`);
+      tag.title = ACCENT[c.accent];
+      host.appendChild(tag);
+    });
+  }
+
   // ---------------------------------------------------------------- voz em inglês (no próprio navegador)
-  /* Fala frase por frase, com a voz mais natural do aparelho (a mesma escolha das atividades da
-     plataforma, em act-common.js). Um texto longo numa fala só trava ou é cortado no meio em vários
-     navegadores (o Chrome para depois de uns 15 segundos); em frases, a leitura sai contínua. */
+  /* Reserva para texto sem áudio pronto: fala frase por frase, com a voz mais natural do aparelho (a
+     mesma escolha das atividades da plataforma, em act-common.js). Um texto longo numa fala só trava ou
+     é cortado no meio em vários navegadores (o Chrome para depois de uns 15 segundos). */
   // Act (act-common.js) é carregado antes deste arquivo; sem ele, usa a voz padrão do navegador.
   const Voice = typeof Act !== 'undefined' ? Act : null;
   const TTS = {
@@ -54,28 +96,48 @@
       });
     },
     async say(text, rate = 0.95) {
-      if (!this.ok) return;
       this.stop();
       const id = this.run;
+      // áudio pronto: já procurado ao montar a tela, então no clique ele toca na hora (o celular exige isso)
+      const clip = CLIPS.found.has(text) ? CLIPS.found.get(text) : await CLIPS.find(text);
+      if (id !== this.run) return;
+      if (clip && player) {
+        // "Devagar": o mesmo áudio mais lento, sem mudar o tom da voz
+        const speed = rate >= 0.9 ? 1 : Math.max(0.7, rate);
+        if (!player.src.endsWith(clip.src)) player.src = clip.src;
+        player.currentTime = 0;
+        player.defaultPlaybackRate = speed;
+        player.playbackRate = speed;
+        player.preservesPitch = true;
+        try { await player.play(); return; } catch { /* sem permissão para tocar: tenta a voz do navegador */ }
+      }
+      if (!this.ok) return;
       for (const part of this.parts(text)) {
         if (id !== this.run) return; // tocou em Parar ou em outro áudio
         try { await this.one(part, rate); } catch { return; }
       }
     },
-    stop() { this.run += 1; if (this.ok) window.speechSynthesis.cancel(); },
+    stop() {
+      this.run += 1;
+      if (player && !player.paused) player.pause();
+      if (this.ok) window.speechSynthesis.cancel();
+    },
   };
   if (TTS.ok) window.speechSynthesis.getVoices(); // carrega a lista de vozes
+  const canPlay = Boolean(player) || TTS.ok;
 
   const noVoice = () => el('p', 'ev-act-tip', '⚠️ Este navegador não tem voz em inglês. Use o Chrome, o Edge ou o Safari atualizados.');
 
   function listenControls(text, { slow = true } = {}) {
     const row = el('div', 'ev-act-listen-btns');
-    if (!TTS.ok) { row.appendChild(noVoice()); return row; }
+    if (!canPlay) { row.appendChild(noVoice()); return row; }
+    CLIPS.find(text); // já procura o áudio pronto, para tocar na hora do clique
     row.append(
       button('ev-act-btn', '▶ Ouvir', () => TTS.say(text)),
       ...(slow ? [button('ev-act-btn ev-act-btn-soft', '🐢 Devagar', () => TTS.say(text, 0.8))] : []),
       button('ev-act-btn ev-act-btn-soft', '⏹ Parar', () => TTS.stop()),
     );
+    accentTag(text, row);
     return row;
   }
 
@@ -104,7 +166,7 @@
       const box = el('article', 'ev-act-card ev-act-reading');
       box.appendChild(el('strong', 'ev-act-card-title', `📖 ${b.title || 'Reading'}`));
       String(b.text).split(/\n+/).forEach((para) => box.appendChild(el('p', null, para)));
-      if (TTS.ok && /[a-z]/i.test(b.text) && !/[ãõçáéíóú]/i.test(b.text)) box.appendChild(listenControls(b.text));
+      if (canPlay && /[a-z]/i.test(b.text) && !/[ãõçáéíóú]/i.test(b.text)) box.appendChild(listenControls(b.text));
       return box;
     },
     chat(b) {
@@ -131,12 +193,16 @@
     speak(b) {
       const box = el('div', 'ev-act-card ev-act-speak');
       box.appendChild(el('strong', 'ev-act-card-title', '🗣️ Ouça e repita'));
-      if (!TTS.ok) box.appendChild(noVoice());
+      if (!canPlay) box.appendChild(noVoice());
       const ol = el('ol', 'ev-act-speak-list');
       b.items.forEach((t) => {
         const li = el('li');
         li.append(el('span', null, t));
-        if (TTS.ok) li.append(button('ev-act-btn ev-act-btn-mini', '▶', () => TTS.say(t)), button('ev-act-btn ev-act-btn-mini ev-act-btn-soft', '🐢', () => TTS.say(t, 0.8)));
+        if (canPlay) {
+          CLIPS.find(t);
+          li.append(button('ev-act-btn ev-act-btn-mini', '▶', () => TTS.say(t)), button('ev-act-btn ev-act-btn-mini ev-act-btn-soft', '🐢', () => TTS.say(t, 0.8)));
+          accentTag(t, li, { mini: true });
+        }
         ol.appendChild(li);
       });
       box.appendChild(ol);
@@ -425,7 +491,7 @@
       });
     } else if (task.kind === 'dictation') {
       box.appendChild(el('strong', 'ev-act-task-title', '🎧 Ouça cada frase e escreva'));
-      if (!TTS.ok) box.appendChild(noVoice());
+      if (!canPlay) box.appendChild(noVoice());
       const inputs = task.sentences.map((s, i) => {
         const row = el('div', 'ev-act-dict');
         const input = el('input');
@@ -434,7 +500,9 @@
         input.autocomplete = 'off';
         input.spellcheck = false;
         input.placeholder = `Frase ${i + 1}`;
-        row.append(button('ev-act-btn ev-act-btn-mini', '▶', () => TTS.say(s, 0.85)), button('ev-act-btn ev-act-btn-mini ev-act-btn-soft', '🐢', () => TTS.say(s, 0.65)), input);
+        CLIPS.find(s);
+        row.append(button('ev-act-btn ev-act-btn-mini', '▶', () => TTS.say(s)), button('ev-act-btn ev-act-btn-mini ev-act-btn-soft', '🐢', () => TTS.say(s, 0.75)), input);
+        accentTag(s, row, { mini: true });
         box.appendChild(row);
         return { row, input };
       });

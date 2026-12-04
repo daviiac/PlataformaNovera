@@ -849,6 +849,12 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-act-count.is-ok { color: #8ff0a8; }
 .ev-act-dict { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .ev-act-dict input { flex: 1 1 220px; min-width: 0; }
+/* sotaque do áudio pronto (americano ou britânico) */
+.ev-act-accent { display: inline-flex; align-items: center; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: #dcc2ff; background: rgba(180, 77, 255, 0.14); border: 1px solid rgba(214, 160, 255, 0.4); white-space: nowrap; }
+.ev-act-accent-mini { padding: 0.12rem 0.42rem; font-size: 0.66rem; letter-spacing: 0.06em; vertical-align: middle; }
+.ev-act-dict .ev-act-accent { order: 1; }
+.ev-act-dict input { order: 2; }
+.ev-act-dict-ok { order: 3; }
 .ev-act-dict-ok { flex-basis: 100%; font-size: 0.86rem; color: #8ff0a8; }
 .ev-act-send { align-self: flex-start; font-size: 1.05rem; padding: 0.8rem 1.4rem; }
 .ev-act-rec { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; border-radius: 16px; border: 1px dashed rgba(255, 255, 255, 0.35); }

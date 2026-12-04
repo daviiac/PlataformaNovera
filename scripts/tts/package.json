@@ -1,0 +1,12 @@
+﻿{
+  "name": "novera-tts",
+  "private": true,
+  "description": "Gera os áudios do Desafio dos 21 dias com a voz neural gratuita Kokoro (Apache 2.0), no próprio computador. Não faz parte do site.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "gerar": "node gerar-audios-desafio.mjs"
+  },
+  "dependencies": {
+    "kokoro-js": "^1.2.0"
+  }
+}
