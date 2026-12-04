@@ -88,5 +88,5 @@
     if (n === dayN) li.setAttribute('aria-current', 'date');
     journey.appendChild(li);
   }
-  // "Garantir meu passaporte" são links diretos para o WhatsApp da Novera (no próprio HTML).
+  // "Garantir meu passaporte" são links diretos para o calendário do desafio (no próprio HTML).
 })();

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Novera · Calendário do Desafio dos 21 dias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/event.css">
+</head>
+<body class="ev-page ev-cal-page">
+  <header class="ev-nav">
+    <a class="brand" href="/"><img class="brand-logo" src="/img/novera-logo.png" alt="Novera Academy" width="720" height="212"></a>
+    <a class="ev-back" href="/desafio">← Voltar ao desafio</a>
+    <button class="ev-back ev-logout" type="button" id="cal-me-logout" hidden>Sair ↪</button>
+  </header>
+
+  <main id="cal-open" class="ev-cal" hidden>
+    <section class="ev-cal-head">
+      <div class="split-badges">
+        <span class="split-new"><span class="split-new-ping"></span>Passaporte garantido</span>
+      </div>
+      <h1 class="ev-title"><span class="ev-title-top">Desafio dos</span><span class="ev-title-main"><span class="ev-21">21</span><span class="ev-title-days">dias</span></span></h1>
+      <p class="ev-cal-period" id="cal-period"></p>
+      <div class="ev-count-wrap" id="cal-count-wrap">
+        <span class="ev-count-label" id="cal-count-label"></span>
+        <div class="ev-count" id="cal-count"></div>
+      </div>
+      <div class="ev-me" id="cal-me" hidden>
+        <span class="ev-me-hello">👋 Olá, <strong id="cal-me-name"></strong></span>
+        <span class="ev-me-points">⭐ <strong id="cal-me-points">0</strong> pontos</span>
+        <span class="ev-me-today" id="cal-me-today"></span>
+      </div>
+      <div class="ev-me ev-staff" id="cal-staff" hidden>
+        <span>👀 <strong>Modo equipe</strong> · <span id="cal-staff-name"></span>: todos os dias e extras abertos para conferir. Nada é salvo.</span>
+        <a class="ev-staff-link" href="/desafio-painel">Painel do evento →</a>
+      </div>
+      <button class="ev-btn ev-btn-glow ev-cal-login" type="button" id="cal-login" hidden>🎟️ Garantir meu passaporte / Entrar</button>
+    </section>
+
+    <div class="ev-cal-level" id="cal-level" role="status" hidden></div>
+
+    <div class="ev-cal-body">
+      <aside class="ev-cal-side" aria-label="Legenda e atalhos do desafio">
+        <div class="ev-cal-card">
+          <strong class="ev-cal-card-title">Legenda e pontos</strong>
+          <ul class="ev-cal-legend">
+            <li class="ev-chip ev-chip-link"><span>▶ Atividade do dia</span><em>1 ponto</em></li>
+            <li class="ev-chip ev-chip-late"><span>⏰ Atividade extra</span><em>0,5 ponto</em></li>
+            <li class="ev-chip ev-chip-surprise"><span>😮 Atividade surpresa</span></li>
+            <li class="ev-chip ev-chip-meet"><span>🗣️ Encontro de conversação</span></li>
+          </ul>
+          <ul class="ev-cal-rule">
+            <li><span aria-hidden="true">📝</span><span>O teste de nivelamento já está liberado.</span></li>
+            <li><span aria-hidden="true">🔒</span><span>As outras atividades só abrem no próprio dia (horário de Brasília).</span></li>
+            <li><span aria-hidden="true">⏰</span><span>Dia que passou não reabre: recupere com a atividade extra.</span></li>
+          </ul>
+        </div>
+
+        <div class="ev-cal-card ev-cal-card-extra">
+          <strong class="ev-cal-card-title">💬 Encontros extras</strong>
+          <ul class="ev-cal-rules">
+            <li>Pelo menos 3 participantes na sala.</li>
+            <li>No mínimo 30 minutos de conversa.</li>
+            <li>Foto do início e do fim registradas no aplicativo.</li>
+          </ul>
+        </div>
+
+        <button class="ev-cal-card ev-cal-card-late" type="button" id="cal-late">
+          <span class="ev-cal-card-icon" aria-hidden="true">⏰</span>
+          <strong>Você está atrasado e quer recuperar pontos?</strong>
+          <span id="cal-late-sub">Então faça a atividade extra →</span>
+        </button>
+      </aside>
+
+      <section class="ev-cal-main" aria-labelledby="cal-title">
+        <h2 class="ev-cal-title" id="cal-title">January</h2>
+        <div class="ev-cal-week" aria-hidden="true">
+          <span>Sunday</span><span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span><span>Saturday</span>
+        </div>
+        <ol class="ev-cal-grid" id="cal-grid"></ol>
+        <p class="ev-cal-note" id="cal-note" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <main class="ev-closed" id="cal-closed" hidden>
+    <section class="ev-card">
+      <h1 class="ev-title"><span class="ev-title-top">Desafio dos</span><span class="ev-title-main"><span class="ev-21">21</span><span class="ev-title-days">dias</span></span></h1>
+      <p class="muted">O desafio não está aberto agora. Fique de olho: quando abrir, ele aparece na tela inicial.</p>
+      <p><a class="ev-btn ev-btn-purple" href="/">Ir para a plataforma <span class="arrow">→</span></a></p>
+    </section>
+  </main>
+
+  <!-- Cadastro / entrada do participante: só nome e senha -->
+  <dialog class="ev-cal-dialog ev-auth" id="cal-auth" aria-labelledby="cal-auth-title">
+    <button class="ev-cal-x ev-auth-x" type="button" id="cal-auth-close" aria-label="Fechar">✕</button>
+    <div class="ev-auth-head">
+      <span class="ev-auth-ticket" aria-hidden="true">🎟️</span>
+      <h2 id="cal-auth-title">Garanta seu passaporte</h2>
+      <p>Crie seu acesso ao Desafio dos 21 dias. É rapidinho: só nome e senha.</p>
+    </div>
+    <div class="ev-auth-tabs" role="tablist">
+      <button type="button" role="tab" class="is-on" id="cal-auth-tab-new" aria-selected="true">Quero me inscrever</button>
+      <button type="button" role="tab" id="cal-auth-tab-old" aria-selected="false">Já tenho cadastro</button>
+    </div>
+    <form class="ev-auth-form" id="cal-auth-form" novalidate>
+      <label>Seu nome
+        <input type="text" id="cal-auth-name" autocomplete="name" maxlength="60" required placeholder="Ex.: Maria Souza">
+      </label>
+      <label>Senha
+        <input type="password" id="cal-auth-pass" autocomplete="new-password" maxlength="128" required>
+      </label>
+      <label class="ev-auth-new">Repita a senha
+        <input type="password" id="cal-auth-pass2" autocomplete="new-password" maxlength="128">
+      </label>
+      <ul class="ev-auth-checks ev-auth-new" id="cal-auth-checks" aria-live="polite"></ul>
+      <label class="ev-auth-consent ev-auth-new">
+        <input type="checkbox" id="cal-auth-consent">
+        <span>Tenho 18 anos ou mais (ou meu responsável autorizou) e concordo que meu nome, minhas respostas e gravações sejam usados <strong>só para o Desafio dos 21 dias</strong> e a avaliação dos professores. Posso pedir à Novera para apagar meus dados quando quiser.</span>
+      </label>
+      <p class="ev-auth-error" id="cal-auth-error" role="alert"></p>
+      <button class="ev-btn ev-btn-glow ev-auth-submit" type="submit" id="cal-auth-submit">🎟️ Garantir meu passaporte</button>
+      <p class="ev-auth-staff" id="cal-auth-staff" hidden>Você entrou como equipe da Novera. <a href="/desafio-painel">Abrir o painel do evento →</a></p>
+    </form>
+  </dialog>
+
+  <!-- Atividade do dia / atividade extra -->
+  <dialog class="ev-cal-dialog ev-act" id="cal-act" aria-labelledby="cal-act-title">
+    <div class="ev-cal-dialog-head">
+      <div>
+        <span class="ev-act-kicker" id="cal-act-kicker"></span>
+        <h2 id="cal-act-title"></h2>
+      </div>
+      <button class="ev-cal-x" type="button" id="cal-act-close" aria-label="Fechar">✕</button>
+    </div>
+    <div class="ev-act-body" id="cal-act-body"></div>
+  </dialog>
+
+  <!-- Lista de dias para recuperar -->
+  <dialog class="ev-cal-dialog" id="cal-extras" aria-labelledby="cal-extras-title">
+    <div class="ev-cal-dialog-head">
+      <h2 id="cal-extras-title">⏰ Recuperar pontos</h2>
+      <button class="ev-cal-x" type="button" id="cal-extras-close" aria-label="Fechar">✕</button>
+    </div>
+    <p class="ev-act-p">Cada dia que passou sem entrega pode ser recuperado <strong>uma vez</strong> com uma atividade extra, que vale 0,5 ponto. As extras ficam abertas até o último dia do desafio.</p>
+    <ul class="ev-extras" id="cal-extras-list"></ul>
+  </dialog>
+
+  <dialog class="ev-cal-dialog" id="cal-video" aria-labelledby="cal-video-title">
+    <div class="ev-cal-dialog-head">
+      <h2 id="cal-video-title">Boas-vindas · Explicação do desafio</h2>
+      <button class="ev-cal-x" type="button" id="cal-video-close" aria-label="Fechar">✕</button>
+    </div>
+    <video class="ev-cal-video" id="cal-video-player" controls playsinline preload="metadata" hidden></video>
+    <p class="ev-cal-empty" id="cal-video-empty">O vídeo de boas-vindas ainda não foi enviado.</p>
+    <form class="ev-cal-upload" id="cal-upload" hidden>
+      <strong>Enviar o vídeo de boas-vindas <small>(só o administrador vê isto)</small></strong>
+      <input type="file" id="cal-upload-file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" required>
+      <div class="ev-cal-upload-actions">
+        <button class="ev-btn ev-btn-glow" type="submit" id="cal-upload-send">⬆️ Enviar vídeo</button>
+        <button class="ev-btn ev-cal-remove" type="button" id="cal-upload-remove" hidden>Remover vídeo</button>
+      </div>
+      <p class="ev-cal-upload-status" id="cal-upload-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/password-policy.js"></script>
+  <script src="/js/home-split.js"></script>
+  <script src="/js/act-common.js"></script>
+  <script src="/js/desafio-nivel.js"></script>
+  <script src="/js/desafio-atividade.js"></script>
+  <script src="/js/desafio-calendario.js"></script>
+</body>
+</html>

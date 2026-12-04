@@ -61,6 +61,28 @@ const SUBMISSION_PATH_RE = /^submissions\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp|heic
 const SUBMISSION_MAX_MB = 10;
 const SUBMISSION_MAX_BYTES = SUBMISSION_MAX_MB * 1024 * 1024;
 
+/**
+ * Áudio gravado na tela do Desafio dos 21 dias: "event-audio/<uuid>.<ext>", no mesmo armazenamento
+ * privado. O servidor recebe a gravação, confere o tipo pelos primeiros bytes e grava aqui.
+ */
+const EVENT_AUDIO_TYPES = {
+  '.webm': { mime: 'audio/webm' },
+  '.ogg': { mime: 'audio/ogg' },
+  '.m4a': { mime: 'audio/mp4' },
+};
+const EVENT_AUDIO_PATH_RE = /^event-audio\/[0-9a-f-]{36}\.(webm|ogg|m4a)$/;
+const isEventAudioPath = (p) => typeof p === 'string' && EVENT_AUDIO_PATH_RE.test(p);
+const newEventAudioPath = (ext) => `event-audio/${crypto.randomUUID()}${ext}`;
+
+/** Gravação de áudio de verdade? (WebM/Matroska, Ogg ou MP4/M4A, pelos primeiros bytes) */
+function isAudioRecording(ext, buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return false;
+  if (ext === '.webm') return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+  if (ext === '.ogg') return buf.toString('latin1', 0, 4) === 'OggS';
+  if (ext === '.m4a') return buf.toString('latin1', 4, 8) === 'ftyp';
+  return false;
+}
+
 const extOf = (filename) => path.extname(filename || '').toLowerCase();
 const isSubmissionPath = (p) => typeof p === 'string' && SUBMISSION_PATH_RE.test(p);
 const isValidObjectPath = (p) => typeof p === 'string'
@@ -132,6 +154,12 @@ function supabaseProvider() {
       if (error) fail('regravar', error);
     },
 
+    /** Grava um arquivo pequeno enviado ao próprio servidor (ex.: áudio do desafio). */
+    async put(objectPath, buffer, mime) {
+      const { error } = await bucket().upload(objectPath, buffer, { contentType: mime, upsert: false });
+      if (error) fail('gravar', error);
+    },
+
     async remove(objectPath) {
       const { error } = await bucket().remove([objectPath]);
       if (error) console.error('Falha ao remover do Storage', objectPath, error.message);
@@ -165,7 +193,7 @@ function supabaseProvider() {
 function localProvider() {
   const root = path.resolve(config.UPLOAD_DIR);
   const resolve = (objectPath) => {
-    if (!isValidObjectPath(objectPath)) throw new Error('Caminho de arquivo inválido');
+    if (!isValidObjectPath(objectPath) && !isEventAudioPath(objectPath)) throw new Error('Caminho de arquivo inválido');
     return path.join(root, path.basename(objectPath));
   };
 
@@ -218,6 +246,11 @@ function localProvider() {
     // No disco local o tipo do arquivo sempre vem da lista branca na hora de servir.
     async replace() {},
 
+    async put(objectPath, buffer) {
+      await fsp.mkdir(root, { recursive: true });
+      await fsp.writeFile(resolve(objectPath), buffer, { flag: 'wx' });
+    },
+
     async remove(objectPath) {
       await fsp.rm(resolve(objectPath), { force: true });
     },
@@ -251,4 +284,5 @@ const storage = useSupabase ? supabaseProvider() : localProvider();
 module.exports = {
   storage, ALLOWED, INLINE_KINDS, MAX_BYTES, extOf, isValidObjectPath, newObjectPath,
   SUBMISSION_TYPES, SUBMISSION_MAX_MB, SUBMISSION_MAX_BYTES, isSubmissionPath, newSubmissionPath, matchesType,
+  EVENT_AUDIO_TYPES, isEventAudioPath, newEventAudioPath, isAudioRecording,
 };

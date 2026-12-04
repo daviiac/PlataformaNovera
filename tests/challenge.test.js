@@ -282,7 +282,9 @@ test('fora do período não aparece, mesmo ligado', async () => {
   assert.equal((await client()('GET', '/api/event/challenge')).data.active, true);
 });
 
-// ---------------------------------------------------------------- página do evento: WhatsApp, Como funciona e vídeo
+// ---------------------------------------------------------------- calendário do evento
+
+const cal = require('../public/js/desafio-calendario');
 
 test('dias da semana em inglês, por extenso', () => {
   assert.equal(split.weekday('2027-01-11'), 'Monday');
@@ -290,35 +292,132 @@ test('dias da semana em inglês, por extenso', () => {
   assert.equal(split.weekday('2027-01-13'), 'Wednesday');
 });
 
-test('Garantir meu passaporte abre o WhatsApp da Novera com a mensagem pronta', async () => {
-  const wa = 'https://wa.me/554896864208?text=Oi%2C%20eu%20quero%20participar%20do%20evento%2021%20dias%20da%20Novera!';
-  assert.equal(split.WHATSAPP_URL, wa);
-  assert.equal(decodeURIComponent(new URL(wa).searchParams.get('text')), 'Oi, eu quero participar do evento 21 dias da Novera!');
+test('Garantir meu passaporte abre o calendário do desafio, no site e no ambiente de teste', async () => {
   const page = (await client()('GET', '/desafio')).data;
   for (const id of ['ev-apply-hero', 'ev-apply-final']) {
     const tag = page.match(new RegExp(`<a [^>]*id="${id}"[^>]*>`))?.[0] || '';
-    assert.ok(tag.includes(`href="${wa}"`), `${id} vai para o WhatsApp`);
-    assert.ok(tag.includes('target="_blank"') && tag.includes('rel="noopener"'), `${id} abre em outra aba`);
+    assert.ok(tag.includes('href="/desafio-calendario"'), `${id} vai para o calendário`);
+    assert.ok(!tag.includes('target="_blank"'), `${id} abre na mesma aba`);
   }
-  // a página do evento não leva mais para a tela do calendário (que segue em construção)
-  assert.doesNotMatch(page, /desafio-calendario/);
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /desafio-calendario/);
-  // na tela inicial, o botão da folha também abre o WhatsApp
-  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8'), /closest\?\.\('\.split-cta-event'\)[\s\S]{0,80}root\.open\(WHATSAPP_URL, '_blank', 'noopener'\)/);
+  assert.doesNotMatch(page, /wa\.me/);
+  for (const host of ['plataformanovera.vercel.app', 'localhost']) {
+    assert.deepEqual(split.passportTarget(host), { url: '/desafio-calendario', newTab: false }, host);
+  }
+  const homeJs = fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8');
+  assert.match(homeJs, /closest\?\.\('\.split-cta-event'\)[\s\S]{0,80}passportTarget\(root\.location\.hostname\)/);
+  // o calendário vai para o ar sem o selo de tela de teste
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /Tela de teste/);
 });
 
-test('o novo Como funciona e a tela inicial responsiva (celular e tablet)', async () => {
+test('calendário: nivelamento no dia 1, vídeo no domingo antes, regras nos outros dias e resultado em 05/02', () => {
+  assert.deepEqual(cal.dayPlan(1).map((i) => i.type), ['placement']);
+  for (const n of [2, 3, 4, 5, 8, 9, 10, 11, 12, 15, 16, 17, 19, 20]) {
+    assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link'], `dia ${n}: atividade do dia`);
+  }
+  for (const n of [14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: atividade + surpresa`);
+  assert.deepEqual(cal.dayPlan(7).map((i) => i.type), ['surprise'], 'dia 7: só a surpresa');
+  for (const n of [6, 13]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['meet'], `dia ${n}: encontro`);
+  // encontros e surpresas: só o nome, sem link
+  const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
+  assert.match(calJs, /item\.type === 'meet' \|\| item\.type === 'surprise'\) \{ chips\.appendChild\(el\('span'/);
+  // o calendário e o servidor concordam sobre quais dias têm atividade
+  assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
+  assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');
+  // nada do aplicativo GymRats
+  for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !/gymrats/i.test(i.label)));
+
+  // semana começa no domingo (Sunday): 11/01/2027 é segunda; o domingo 10/01 traz o vídeo
+  const cells = cal.calendarCells('2027-01-11');
+  assert.equal(cells.length % 7, 0);
+  assert.equal(cells[0].welcome, true);
+  assert.equal(cells[0].date, '2027-01-10');
+  assert.equal(cells[0].weekday, 'Sunday');
+  assert.deepEqual(cells[0].plan.map((i) => i.type), ['video']);
+  assert.equal(cells[1].n, 1);
+  assert.equal(cells[1].weekday, 'Monday');
+  assert.equal(cells.filter((c) => c.n).length, 21);
+  assert.equal(cells.find((c) => c.n === 21).date, '2027-01-31');
+  const result = cells.find((c) => c.result);
+  assert.equal(result.date, '2027-02-05');
+  assert.equal(result.weekday, 'Friday');
+  assert.equal(cells.filter((c) => !c.blank).length, 23, 'vídeo + 21 dias + resultado');
+});
+
+test('teste de nivelamento: 21 perguntas, sobe quando acerta, desce quando erra e só vale se terminar', () => {
+  const lt = require('../public/js/desafio-nivel');
+  assert.equal(lt.TOTAL, 21);
+  assert.deepEqual(lt.LEVELS.map((l) => l.code), ['A1', 'A2', 'B1', 'B2', 'C1']);
+  lt.LEVELS.forEach((_, i) => assert.ok(lt.BANK.filter((q) => q.level === i).length >= 10, `${lt.LEVELS[i].code} tem 10+ perguntas`));
+  lt.BANK.forEach((q) => assert.ok(q.options.length === 4 && q.answer >= 0 && q.answer < 4, q.id));
+
+  /** Aluno simulado que sabe até o nível "know" (acerta tudo até ele e erra o resto). */
+  const run = (know, answers = lt.TOTAL) => {
+    let s = lt.initialState();
+    const asked = [];
+    for (let i = 0; i < answers; i += 1) {
+      const q = lt.pickQuestion(s.level, s.history.map((h) => h.id), () => 0);
+      assert.ok(!asked.includes(q.id), 'não repete pergunta');
+      asked.push(q.id);
+      s = lt.step(s, q, q.level <= know);
+    }
+    return s;
+  };
+  assert.equal(lt.finalLevel(run(4).history).code, 'C1', 'acerta tudo: sobe até o C1');
+  assert.equal(lt.finalLevel(run(-1).history).code, 'A1', 'erra tudo: desce até o A1');
+  assert.equal(lt.finalLevel(run(2).history).code, 'B1', 'sabe até o B1: equilibra no B1');
+  assert.equal(lt.finalLevel(run(1).history).code, 'A2', 'sabe até o A2: equilibra no A2');
+  // começa no A2 e acertar sobe; errar desce
+  const first = lt.pickQuestion(lt.initialState().level, [], () => 0);
+  assert.equal(first.level, 1);
+  assert.equal(lt.step(lt.initialState(), first, true).level, 2);
+  assert.equal(lt.step(lt.initialState(), first, false).level, 0);
+  // pela metade não valida
+  assert.equal(lt.finalLevel(run(3, 20).history), null);
+  assert.equal(lt.finalLevel([]), null);
+
+  // o nível aparece em destaque no fim do teste e, depois, acima do calendário (não dentro dos dias)
+  const ltSrc = fs.readFileSync(path.join(ROOT, 'public/js/desafio-nivel.js'), 'utf8');
+  assert.match(ltSrc, /'ev-lt-result'/);
+  assert.match(ltSrc, /'ev-lt-scale'/);
+  assert.match(ltSrc, /localStorage\.setItem\(STORE/, 'guarda o nível só quando termina');
+  const calSrc = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
+  assert.match(calSrc, /NoveraLevelTest\.open\(\{ onDone: savePlacement \}\)/);
+  assert.match(calSrc, /\/api\/event\/p\/days\/1\/level/, 'o nível do teste fica guardado no servidor');
+  assert.doesNotMatch(calSrc, /b\.textContent = `✅ Nível/, 'o selo do dia continua "Teste de nivelamento"');
+  const calPage = fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8');
+  assert.ok(calPage.indexOf('id="cal-level"') < calPage.indexOf('id="cal-grid"'), 'destaque do nível fica em cima do calendário');
+});
+
+test('tela do calendário com raios (em construção) e o novo Como funciona', async () => {
   const page = await client()('GET', '/desafio');
   assert.match(page.data, /Como funciona o Desafio de 21 dias\?/);
   for (const t of ['1 ponto', '0,5 ponto', '2 pontos', '3 pontos por encontro', '07h00 às 23h59', 'pelo menos 3 participantes']) {
     assert.ok(page.data.includes(t), `Como funciona traz "${t}"`);
   }
-  // a tela do calendário ainda não foi publicada
-  assert.equal((await client()('GET', '/desafio-calendario')).status, 404);
+
+  const r = await client()('GET', '/desafio-calendario');
+  assert.equal(r.status, 200);
+  assert.match(r.data, /id="cal-grid"/);
+  assert.match(r.data, /<span>Sunday<\/span><span>Monday<\/span><span>Tuesday<\/span>/, 'dias da semana em inglês, por extenso');
+  assert.match(r.data, /id="cal-title">January</);
+  assert.doesNotMatch(r.data, /id="cal-open-video"/, 'sem o card da gravação na lateral');
+  assert.match(r.data, /\/js\/desafio-nivel\.js/);
+  assert.match(r.data, /recuperar pontos/);
+  assert.doesNotMatch(r.data, /gymrats/i);
   const css = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
+  assert.match(css, /\.ev-cal-day\.is-struck \.ev-zap-bolt-1 path \{[^}]*animation: ev-zap/, 'raio cai nos dias');
+  assert.match(css, /\.ev-cal-grid\.is-in \.ev-cal-day \{ animation: none; \}/, 'o dia não some depois do raio');
+  // responsivo: tablet deitado (lateral vai para cima), tablet em pé (3 colunas) e celular (2 colunas)
+  assert.match(css, /@media \(max-width: 1180px\) \{\s*\.ev-cal-body \{ grid-template-columns: 1fr; \}/);
+  assert.match(css, /@media \(max-width: 900px\) \{[^@]*\.ev-cal-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /@media \(max-width: 600px\) \{[^@]*\.ev-cal-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   // tela inicial: tablet em pé usa a folha empilhada, como o celular
   assert.match(css, /@media \(max-width: 900px\) \{\s*\.split \{ --sheet: 66dvh/);
-  assert.match(css, /@media \(min-width: 561px\) and \(max-width: 900px\)/, 'ajustes do tablet em pé');
+  assert.match(css, /\.ev-lt-opts \{ grid-template-columns: 1fr; \}/, 'teste de nivelamento em uma coluna no celular');
+  // 7 colunas: número em cima e selo embaixo (lado a lado não cabe quando a tela diminui)
+  assert.match(css, /\.ev-cal-day-head \{ display: flex; flex-direction: column; align-items: flex-start;/);
+  assert.match(css, /@media \(max-width: 900px\) \{[^@]*\.ev-cal-day-head \{ flex-direction: row;/);
+  assert.match(css, /\.ev-cal-day \{[^}]*backdrop-filter: blur/, 'dias em caixas de vidro');
 });
 
 test('vídeo do dia 1: só o administrador envia; todos assistem enquanto o desafio aparece', async () => {

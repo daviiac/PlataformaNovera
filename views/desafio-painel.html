@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Novera · Painel do Desafio dos 21 dias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/event.css">
+</head>
+<body class="ev-page ev-panel-page">
+  <header class="ev-nav">
+    <a class="brand" href="/"><img class="brand-logo" src="/img/novera-logo.png" alt="Novera Academy" width="720" height="212"></a>
+    <span class="ev-panel-nav">
+      <a class="ev-back" href="/desafio-calendario">Calendário</a>
+      <a class="ev-back" href="/admin" id="pn-admin-link" hidden>Painel Admin</a>
+    </span>
+  </header>
+
+  <main class="ev-panel">
+    <h1 class="ev-panel-title">Painel do Desafio dos 21 dias</h1>
+    <p class="ev-panel-lgpd">🔒 Dados pessoais protegidos (LGPD): use estas informações só para acompanhar e avaliar o desafio. Não copie, exporte nem compartilhe fora da equipe.</p>
+
+    <section class="ev-panel-stats" id="pn-stats" aria-label="Resumo"></section>
+
+    <section class="ev-panel-box">
+      <h2>👥 Inscritos e progresso</h2>
+      <div class="ev-panel-table-wrap">
+        <table class="ev-panel-table">
+          <thead><tr><th>Nome</th><th>Nível</th><th>Pontos</th><th>Atividades do dia</th><th>Extras</th><th>Inscrição</th><th>Última entrega</th><th></th></tr></thead>
+          <tbody id="pn-people"></tbody>
+        </table>
+      </div>
+      <p class="ev-panel-empty" id="pn-people-empty" hidden>Ninguém se inscreveu ainda.</p>
+    </section>
+
+    <section class="ev-panel-box">
+      <div class="ev-panel-box-head">
+        <h2>🎧 Entregas para avaliar</h2>
+        <div class="ev-panel-filters">
+          <label><input type="checkbox" id="pn-pending" checked> Só sem avaliação</label>
+          <select id="pn-day" aria-label="Filtrar por dia"><option value="">Todos os dias</option></select>
+          <select id="pn-person" aria-label="Filtrar por participante"><option value="">Todos os participantes</option></select>
+        </div>
+      </div>
+      <div class="ev-panel-subs" id="pn-subs"></div>
+      <p class="ev-panel-empty" id="pn-subs-empty" hidden>Nenhuma entrega com esse filtro.</p>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/desafio-painel/desafio-painel.js"></script>
+</body>
+</html>
