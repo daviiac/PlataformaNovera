@@ -20,24 +20,49 @@
   const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   // ---------------------------------------------------------------- voz em inglês (no próprio navegador)
+  /* Fala frase por frase, com a voz mais natural do aparelho (a mesma escolha das atividades da
+     plataforma, em act-common.js). Um texto longo numa fala só trava ou é cortado no meio em vários
+     navegadores (o Chrome para depois de uns 15 segundos); em frases, a leitura sai contínua. */
+  // Act (act-common.js) é carregado antes deste arquivo; sem ele, usa a voz padrão do navegador.
+  const Voice = typeof Act !== 'undefined' ? Act : null;
   const TTS = {
     ok: typeof window !== 'undefined' && 'speechSynthesis' in window,
-    voice() {
-      const vs = window.speechSynthesis.getVoices();
-      return vs.find((v) => /en[-_]US/i.test(v.lang) && /Google|Natural|Samantha|Aria|Jenny/i.test(v.name))
-        || vs.find((v) => /en[-_]US/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+    run: 0,
+    /** Frases do texto; frase muito longa é dividida nas vírgulas. */
+    parts(text) {
+      const sentences = String(text || '').replace(/\s+/g, ' ').trim().match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g) || [];
+      const out = [];
+      sentences.map((s) => s.trim()).filter(Boolean).forEach((s) => {
+        if (s.length <= 180) { out.push(s); return; }
+        let cur = '';
+        s.split(/(?<=[,;:])\s+/).forEach((piece) => {
+          if (cur && (cur + ' ' + piece).length > 180) { out.push(cur); cur = piece; } else cur = cur ? `${cur} ${piece}` : piece;
+        });
+        if (cur) out.push(cur);
+      });
+      return out;
     },
-    say(text, rate = 0.95) {
+    one(text, rate) {
+      if (Voice?.speak) return Voice.speak(text, { rate });
+      return new Promise((resolve) => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = rate;
+        u.onend = resolve;
+        u.onerror = resolve;
+        window.speechSynthesis.speak(u);
+      });
+    },
+    async say(text, rate = 0.95) {
       if (!this.ok) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      const v = this.voice();
-      if (v) u.voice = v;
-      u.rate = rate;
-      window.speechSynthesis.speak(u);
+      this.stop();
+      const id = this.run;
+      for (const part of this.parts(text)) {
+        if (id !== this.run) return; // tocou em Parar ou em outro áudio
+        try { await this.one(part, rate); } catch { return; }
+      }
     },
-    stop() { if (this.ok) window.speechSynthesis.cancel(); },
+    stop() { this.run += 1; if (this.ok) window.speechSynthesis.cancel(); },
   };
   if (TTS.ok) window.speechSynthesis.getVoices(); // carrega a lista de vozes
 
@@ -48,7 +73,7 @@
     if (!TTS.ok) { row.appendChild(noVoice()); return row; }
     row.append(
       button('ev-act-btn', '▶ Ouvir', () => TTS.say(text)),
-      ...(slow ? [button('ev-act-btn ev-act-btn-soft', '🐢 Devagar', () => TTS.say(text, 0.7))] : []),
+      ...(slow ? [button('ev-act-btn ev-act-btn-soft', '🐢 Devagar', () => TTS.say(text, 0.8))] : []),
       button('ev-act-btn ev-act-btn-soft', '⏹ Parar', () => TTS.stop()),
     );
     return row;
@@ -111,7 +136,7 @@
       b.items.forEach((t) => {
         const li = el('li');
         li.append(el('span', null, t));
-        if (TTS.ok) li.append(button('ev-act-btn ev-act-btn-mini', '▶', () => TTS.say(t)), button('ev-act-btn ev-act-btn-mini ev-act-btn-soft', '🐢', () => TTS.say(t, 0.7)));
+        if (TTS.ok) li.append(button('ev-act-btn ev-act-btn-mini', '▶', () => TTS.say(t)), button('ev-act-btn ev-act-btn-mini ev-act-btn-soft', '🐢', () => TTS.say(t, 0.8)));
         ol.appendChild(li);
       });
       box.appendChild(ol);
@@ -224,7 +249,11 @@
         return;
       }
       try {
-        media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        // Voz limpa e contínua: o "supressor de ruído" do navegador corta pedaços da fala (som picotado),
+        // então fica desligado; o eco e o volume continuam ajustados. Mono, 48 kHz.
+        media = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: false, autoGainControl: true },
+        });
       } catch (err) {
         status.textContent = err?.name === 'NotAllowedError'
           ? '⚠️ O microfone foi bloqueado. Libere o microfone para este site (no cadeado da barra de endereço) e tente de novo.'
@@ -235,7 +264,7 @@
       blob = null;
       preview.hidden = true;
       sendBtn.hidden = true;
-      rec = new MediaRecorder(media, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 48000 });
+      rec = new MediaRecorder(media, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 96000 }); // 3 min ≈ 2,2 MB (limite do envio: 4 MB)
       rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
       rec.onstop = () => {
         blob = new Blob(chunks, { type: (rec.mimeType || mime || 'audio/webm').split(';')[0] });
@@ -441,7 +470,7 @@
     const title = document.getElementById('cal-act-title');
     body.replaceChildren(el('p', 'ev-act-p', 'Carregando…'));
     kicker.textContent = '';
-    title.textContent = opts.mode === 'extra' ? `Recuperar o dia ${opts.day}` : `Dia ${opts.day}`;
+    title.textContent = opts.mode === 'extra' ? `Recuperar Day ${opts.day}` : `Day ${opts.day}`;
     if (!dialog.open) dialog.showModal();
     // modo equipe (administrador/professor): abre qualquer dia, corrige na hora e não salva nada
     const preview = Boolean(opts.preview);
@@ -469,7 +498,7 @@
       kicker.textContent = `⏰ Atividade extra · ${x.skill} · vale 0,5 ponto${tag}`;
       title.textContent = x.title;
       const draw = (sub) => {
-        body.replaceChildren(el('p', 'ev-act-intro', `Recupera o dia ${opts.day}${opts.dateLabel ? ` (${opts.dateLabel})` : ''}.`), el('p', 'ev-act-p', x.text));
+        body.replaceChildren(el('p', 'ev-act-intro', `Recupera o Day ${opts.day}${opts.dateLabel ? ` (${opts.dateLabel})` : ''}.`), el('p', 'ev-act-p', x.text));
         if (sub) { body.appendChild(sentView(sub, { audioUrl: audioUrl(sub) })); return; }
         const task = x.kind === 'audio' ? { kind: 'audio', prompt: 'Grave a sua resposta em inglês.', maxSeconds: x.maxSeconds } : { kind: 'text', prompt: 'Escreva a sua resposta em inglês.', minWords: x.minWords };
         const api = preview ? {
@@ -488,7 +517,7 @@
     }
 
     const c = data.content;
-    kicker.textContent = `Dia ${opts.day}${opts.dateLabel ? ` · ${opts.dateLabel}` : ''} · ${c.skill} · vale 1 ponto${tag}`;
+    kicker.textContent = `Day ${opts.day}${opts.dateLabel ? ` · ${opts.dateLabel}` : ''} · ${c.skill} · vale 1 ponto${tag}`;
     const tierLabels = opts.me?.tierLabels || data.tierLabels;
     title.textContent = c.title;
     let tier = data.submission?.tier || data.tier;

@@ -132,7 +132,7 @@
       }
       const [, m, d] = cell.date.split('-');
       const head = el('div', 'ev-cal-day-head');
-      const tag = cell.n ? `Dia ${cell.n}` : 'Resultado';
+      const tag = cell.n ? `Day ${cell.n}` : 'Resultado';
       head.append(el('strong', 'ev-cal-day-num', String(Number(d))), el('span', 'ev-cal-day-tag', tag));
       // o nome do dia só aparece dentro do cartão quando a linha "Sunday … Saturday" do topo some (tablet em pé e celular)
       const week = el('span', 'ev-cal-day-week');
@@ -170,9 +170,9 @@
       }
       if (!me) { openAuth(); return; }
       const st = chipState(me.days[cell.n]);
-      if (st.action === 'locked') { say(`🔒 Dia ${cell.n}: a atividade abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
+      if (st.action === 'locked') { say(`🔒 Day ${cell.n}: a atividade abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
       if (st.action === 'none') {
-        say(me.days[cell.n] === 'closed' ? `Dia ${cell.n}: encerrado.` : `✔ Dia ${cell.n}: atividade entregue. Bom trabalho!`);
+        say(me.days[cell.n] === 'closed' ? `Day ${cell.n}: encerrado.` : `✔ Day ${cell.n}: atividade entregue. Bom trabalho!`);
         return;
       }
       if (st.action === 'extra') { openExtra(cell.n); return; }
@@ -227,7 +227,7 @@
       if (me) {
         $('cal-me-name').textContent = me.name;
         $('cal-me-points').textContent = String(me.points).replace('.', ',');
-        $('cal-me-today').textContent = me.today >= 1 && me.today <= TOTAL ? `📅 Hoje é o dia ${me.today}` : (me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado');
+        $('cal-me-today').textContent = me.today >= 1 && me.today <= TOTAL ? `📅 Hoje: Day ${me.today}` : (me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado');
       }
       paint();
       showLevel(false);
@@ -366,7 +366,7 @@
         // equipe: todas as atividades extras, para conferir
         TASK_DAYS.filter((n) => n !== 1).forEach((n) => {
           const li = el('li');
-          const b = el('button', 'ev-extras-btn', `👀 Extra do dia ${n} · ${ddmm(dateOf(n))}`);
+          const b = el('button', 'ev-extras-btn', `👀 Extra · Day ${n} · ${ddmm(dateOf(n))}`);
           b.type = 'button';
           b.addEventListener('click', () => openExtra(n));
           li.appendChild(b);
@@ -381,7 +381,7 @@
       }
       me.extras.forEach((n) => {
         const li = el('li');
-        const b = el('button', 'ev-extras-btn', `⏰ Recuperar o dia ${n} · ${ddmm(dateOf(n))}`);
+        const b = el('button', 'ev-extras-btn', `⏰ Recuperar Day ${n} · ${ddmm(dateOf(n))}`);
         b.type = 'button';
         b.addEventListener('click', () => openExtra(n));
         li.appendChild(b);
