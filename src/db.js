@@ -275,6 +275,8 @@ const MIGRATIONS = [
        ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'admin', 'teacher'));
      END LOOP;
    END $$`,
+  // Aluno da plataforma no desafio: entra com o mesmo login e senha; o participante fica ligado à conta.
+  'ALTER TABLE challenge_participants ADD COLUMN IF NOT EXISTS user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE',
 ];
 
 const STATEMENTS = [...SCHEMA.split(';').map((s) => s.trim()).filter(Boolean), ...MIGRATIONS, ...LOCKDOWN];

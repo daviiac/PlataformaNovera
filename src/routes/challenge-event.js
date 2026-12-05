@@ -82,10 +82,12 @@ async function loadParticipant(req, res, next) {
     const token = req.cookies?.[COOKIE];
     if (token) {
       const row = await db.one(`
-        SELECT p.id, p.name, p.level, p.created_at, s.expires_at, s.token_hash
+        SELECT p.id, p.name, p.level, p.created_at, s.expires_at, s.token_hash, u.active AS user_active
         FROM challenge_sessions s JOIN challenge_participants p ON p.id = s.participant_id
+        LEFT JOIN users u ON u.id = p.user_id
         WHERE s.token_hash = $1`, [sha256(token)]);
-      if (row && Number(row.expires_at) >= Date.now()) req.participant = row;
+      // aluno da plataforma desativado pela escola também sai do desafio
+      if (row && Number(row.expires_at) >= Date.now() && row.user_active !== false) req.participant = row;
       else {
         if (row) await db.query('DELETE FROM challenge_sessions WHERE token_hash = $1', [row.token_hash]);
         res.clearCookie(COOKIE, cookieOptions());
@@ -136,7 +138,7 @@ participantRouter.post('/register', loadEvent, registerLimiter, ah(async (req, r
   }
   const key = nameKey(name);
   if (await db.one('SELECT 1 FROM challenge_participants WHERE name_key = $1', [key])) {
-    return res.status(409).json({ error: 'Esse nome já está inscrito. Se for você, toque em "Já tenho cadastro". Se não, acrescente o sobrenome.', code: 'NAME_TAKEN' });
+    return res.status(409).json({ error: 'Esse nome já está inscrito. Se for você, toque em "Já sou aluno" e entre com a sua senha. Se não, acrescente o sobrenome.', code: 'NAME_TAKEN' });
   }
   let row;
   try {
@@ -160,14 +162,24 @@ participantRouter.post('/login', loadEvent, loginLimiter, ah(async (req, res) =>
     await createSession(res, row.id);
     return res.json({ ok: true });
   }
-  // Equipe da Novera (administrador ou professor) entra pela mesma janela com o login da plataforma
-  // e vai para o painel do evento. Mesmo limite de tentativas e a mesma mensagem de erro genérica.
+  // Contas da plataforma entram pela mesma janela, com o mesmo usuário (ou e-mail) e senha:
+  //  - aluno: vira participante do desafio (ligado à conta, criado no primeiro acesso);
+  //  - equipe (administrador ou professor): vai para o painel do evento.
+  // Mesmo limite de tentativas e a mesma mensagem de erro genérica.
+  const login = cleanName(req.body?.name).toLowerCase();
   const staff = await db.one(
-    "SELECT id, role, name, email, username, password_hash, must_change_password, active FROM users WHERE username = $1 AND role IN ('admin', 'teacher')",
-    [cleanName(req.body?.name).toLowerCase()],
+    `SELECT id, role, name, email, username, password_hash, must_change_password, active, approval_pending
+     FROM users WHERE username = $1 OR lower(email) = $1 ORDER BY (username = $1) DESC LIMIT 1`,
+    [login],
   );
-  if (!staff || staff.active === false || !(await verifyPassword(password, staff.password_hash))) {
+  if (!staff || staff.active === false || staff.approval_pending || !(await verifyPassword(password, staff.password_hash))) {
     return res.status(401).json({ error: 'Nome ou senha incorretos.' });
+  }
+  if (staff.role === 'student') {
+    const participantId = await participantForUser(staff);
+    await resetRateLimit('event-login-id', `${req.ip}|${key}`);
+    await createSession(res, participantId);
+    return res.json({ ok: true, student: true });
   }
   if (!staff.must_change_password && !PasswordPolicy.check(password, { name: staff.name, email: staff.email || staff.username }).ok) {
     await db.query('UPDATE users SET must_change_password = true WHERE id = $1', [staff.id]);
@@ -176,6 +188,26 @@ participantRouter.post('/login', loadEvent, loginLimiter, ah(async (req, res) =>
   await createPlatformSession(res, staff.id, staff.role);
   res.json({ ok: true, staff: true, redirect: '/desafio-painel' });
 }));
+
+/**
+ * Aluno da plataforma no desafio: um participante ligado à conta (user_id), criado no primeiro acesso.
+ * A entrada é sempre pela senha da plataforma; a senha guardada aqui é aleatória e não serve para entrar.
+ */
+async function participantForUser(user) {
+  const found = await db.one('SELECT id FROM challenge_participants WHERE user_id = $1', [user.id]);
+  if (found) return found.id;
+  const name = cleanName(user.name) || user.username || 'Aluno Novera';
+  try {
+    const row = await db.one(`INSERT INTO challenge_participants (name, name_key, password_hash, consent_at, user_id)
+                              VALUES ($1, $2, $3, now(), $4) RETURNING id`,
+    [name, `aluno:${user.id}`, await hashPassword(crypto.randomBytes(24).toString('base64url')), user.id]);
+    return row.id;
+  } catch (err) {
+    // dois logins ao mesmo tempo: o outro já criou
+    if (err.code === '23505') return (await db.one('SELECT id FROM challenge_participants WHERE user_id = $1', [user.id])).id;
+    throw err;
+  }
+}
 
 participantRouter.post('/logout', ah(async (req, res) => {
   const token = req.cookies?.[COOKIE];
@@ -208,6 +240,43 @@ participantRouter.get('/me', loadEvent, requireParticipant, ah(async (req, res) 
   });
 }));
 
+/** Nome curto para o ranking: primeiro nome + inicial do sobrenome ("Maria S."). */
+function rankName(name) {
+  const parts = cleanName(name).split(' ').filter(Boolean);
+  if (!parts.length) return 'Participante';
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+}
+
+const RANK_TOP = 10;
+
+/**
+ * Ranking ao vivo (competição amigável): os 10 primeiros e a posição de quem está vendo.
+ * Só para participantes e equipe; mostra só o primeiro nome + inicial e os pontos.
+ * Empate: mesma posição; quem chegou primeiro aos pontos aparece antes.
+ */
+participantRouter.get('/ranking', loadEvent, ah(async (req, res) => {
+  const isStaff = req.user && (req.user.role === 'admin' || req.user.role === 'teacher');
+  if (!req.participant && !isStaff) return res.status(401).json({ error: 'Entre com o seu nome e senha do desafio.', code: 'EVENT_LOGIN' });
+  const rows = await db.query(`
+    SELECT p.id, p.name, COALESCE(SUM(s.half_points), 0)::int AS hp, MAX(s.created_at) AS last_at
+    FROM challenge_participants p LEFT JOIN challenge_submissions s ON s.participant_id = p.id
+    GROUP BY p.id, p.name
+    ORDER BY hp DESC, last_at ASC NULLS LAST, p.id ASC`);
+  let pos = 0;
+  const ranked = rows.map((r, i) => {
+    if (i === 0 || r.hp !== rows[i - 1].hp) pos = i + 1;
+    return { pos, id: r.id, name: rankName(r.name), points: r.hp / 2 };
+  });
+  const mine = req.participant ? ranked.find((r) => r.id === req.participant.id) : null;
+  const pub = (r) => ({ pos: r.pos, name: r.name, points: r.points, me: Boolean(mine && r.id === mine.id) });
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    total: ranked.length,
+    top: ranked.slice(0, RANK_TOP).map(pub),
+    me: mine ? pub(mine) : null,
+  });
+}));
+
 /** LGPD: o participante baixa tudo o que o desafio guarda sobre ele. */
 participantRouter.get('/me/data', requireParticipant, ah(async (req, res) => {
   const p = await db.one('SELECT name, level, consent_at, created_at FROM challenge_participants WHERE id = $1', [req.participant.id]);
@@ -218,7 +287,9 @@ participantRouter.get('/me/data', requireParticipant, ah(async (req, res) => {
 
 /** LGPD: apaga o cadastro, as entregas e os áudios (pede a senha para confirmar). */
 participantRouter.delete('/me', requireParticipant, ah(async (req, res) => {
-  const row = await db.one('SELECT password_hash FROM challenge_participants WHERE id = $1', [req.participant.id]);
+  // aluno da plataforma confirma com a senha da plataforma
+  const row = await db.one(`SELECT COALESCE(u.password_hash, p.password_hash) AS password_hash
+                            FROM challenge_participants p LEFT JOIN users u ON u.id = p.user_id WHERE p.id = $1`, [req.participant.id]);
   if (!(await verifyPassword(typeof req.body?.password === 'string' ? req.body.password : '', row?.password_hash))) {
     return res.status(400).json({ error: 'Senha incorreta.', code: 'WRONG_PASSWORD' });
   }

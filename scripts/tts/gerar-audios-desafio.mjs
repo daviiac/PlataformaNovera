@@ -32,12 +32,13 @@ const VOICES = [
   { id: 'am_michael', accent: 'us', gender: 'm' },
   { id: 'bm_fable', accent: 'uk', gender: 'm' },
 ];
-const TIER_ORDER = { basic: 0, mid: 1, adv: 2 };
-// Básico um pouco mais devagar; os outros no ritmo natural.
-const SPEED = { basic: 0.9, mid: 1, adv: 1 };
+const TIER_ORDER = { basic: 0, mid: 1, adv: 2, starter: 3 };
+// A1 e A2 um pouco mais devagar; os outros no ritmo natural.
+const SPEED = { starter: 0.85, basic: 0.9, mid: 1, adv: 1 };
 
 const keyOf = (text) => createHash('sha1').update(text, 'utf8').digest('hex').slice(0, 16);
-const isEnglish = (t) => /[a-z]/i.test(t) && !/[ãõçáéíóú]/i.test(t);
+// texto em português (instruções, situações) não vira áudio em inglês
+const isEnglish = (t) => /[a-z]/i.test(t) && !/[ãõçáéíóúâêôà]/i.test(t) && !/\b(você|não|uma|para|pela|ele|ela|com|que)\b/i.test(t);
 
 /** Junta todos os textos falados, com a voz escolhida para cada um. */
 function collect() {

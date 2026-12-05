@@ -445,6 +445,67 @@ html.split-open, html.split-open body { overflow: hidden; }
 .ev-kicker { display: inline-block; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ev-purple); }
 .ev-h2 { margin: 0.35rem 0 0.5rem; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.015em; color: var(--ev-ink); }
 .ev-sub { margin: 0 0 1.4rem; color: var(--ev-muted); font-size: 1.02rem; max-width: 60ch; }
+
+/* Preço (fundo roxo): aluno Novera não paga; quem não é aluno garante a vaga por R$ 49,90 */
+.ev-price {
+  max-width: 560px; padding: 0.85rem 1.1rem; border-radius: 16px; text-align: center; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 216, 77, 0.6); box-shadow: 0 0 22px rgba(255, 216, 77, 0.18);
+}
+.ev-price-main { margin: 0; font-size: 1.02rem; line-height: 1.45; }
+.ev-price-main strong { color: #ffe58a; }
+.ev-price-tag {
+  display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; font-weight: 800; white-space: nowrap;
+  color: #1a1030; background: linear-gradient(120deg, #ffe58a, #ffc94d);
+}
+.ev-price-sub { margin: 0.35rem 0 0; font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.72); }
+.ev-final .ev-price { margin: 0 auto 1.2rem; }
+.ev-prize-teaser {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 999px; text-decoration: none;
+  color: #fff; font-size: 0.95rem; background: rgba(255, 216, 77, 0.16); border: 1px solid rgba(255, 216, 77, 0.75);
+  transition: transform 0.2s var(--split-ease), box-shadow 0.2s;
+}
+.ev-prize-teaser strong { color: #ffe58a; }
+.ev-prize-teaser:hover { transform: translateY(-2px); box-shadow: 0 0 20px rgba(255, 216, 77, 0.5); }
+
+/* Prêmios: pódio com 2º | 1º | 3º (o 1º mais alto, dourado e brilhando) */
+.ev-prizes { text-align: center; }
+.ev-prizes .ev-sub { margin-inline: auto; }
+.ev-podium { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; align-items: end; }
+.ev-prize {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 1.5rem 1.2rem 1.4rem;
+  border-radius: 22px; color: #fff; text-align: center; overflow: hidden;
+  background: linear-gradient(160deg, #3a1580, #1d0b45); box-shadow: 0 24px 50px -26px rgba(40, 10, 120, 0.8);
+  transition: transform 0.3s var(--split-ease);
+}
+.ev-prize:hover { transform: translateY(-6px); }
+.ev-prize-1 { order: 2; min-height: 400px; border: 2px solid #ffd84d; box-shadow: 0 0 40px rgba(255, 216, 77, 0.45), 0 24px 50px -26px rgba(40, 10, 120, 0.8); animation: ev-prize-glow 2.6s ease-in-out infinite; }
+.ev-prize-2 { order: 1; min-height: 330px; border: 2px solid #d9dde8; }
+.ev-prize-3 { order: 3; min-height: 280px; border: 2px solid #e0a26b; }
+.ev-prize-1::before {
+  content: ""; position: absolute; inset: -40% -60%; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
+  animation: ev-prize-shine 3.2s ease-in-out infinite;
+}
+@keyframes ev-prize-glow { 50% { box-shadow: 0 0 60px rgba(255, 216, 77, 0.7), 0 24px 50px -26px rgba(40, 10, 120, 0.8); } }
+@keyframes ev-prize-shine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+.ev-prize-medal { font-size: 3rem; line-height: 1; }
+.ev-prize-1 .ev-prize-medal { font-size: 3.8rem; animation: ev-prize-bounce 2s ease-in-out infinite; }
+@keyframes ev-prize-bounce { 50% { transform: translateY(-6px) rotate(-6deg); } }
+.ev-prize-place { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); }
+.ev-prize-big { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 900; line-height: 1.05; }
+.ev-prize-1 .ev-prize-big { color: #ffd84d; font-size: clamp(2.6rem, 5vw, 3.6rem); text-shadow: 0 0 24px rgba(255, 216, 77, 0.6); }
+.ev-prize-2 .ev-prize-big { color: #eef1f8; }
+.ev-prize-3 .ev-prize-big { color: #f0b884; }
+.ev-prize-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.92rem; line-height: 1.4; color: rgba(255, 255, 255, 0.88); }
+.ev-prize-list li { padding: 0.5rem 0.7rem; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.ev-prize-list strong { color: #fff; }
+@media (max-width: 760px) {
+  .ev-podium { grid-template-columns: 1fr; }
+  .ev-prize-1, .ev-prize-2, .ev-prize-3 { order: 0; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-prize-1, .ev-prize-1::before, .ev-prize-1 .ev-prize-medal { animation: none; }
+}
 .ev-steps { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; counter-reset: step; }
 .ev-step {
   position: relative; counter-increment: step; padding: 1.5rem 1.4rem 1.4rem; border-radius: 18px;
@@ -532,14 +593,22 @@ html.split-open, html.split-open body { overflow: hidden; }
    Fundo escuro, caixas de vidro como as do cronômetro e raios brancos que caem nos dias. */
 .ev-cal-page { background: var(--ev-geo) fixed; color: #fff; }
 .ev-cal-page .ev-closed { background: none; }
-.ev-cal { max-width: 1200px; margin: 0 auto; padding: 96px 16px 4rem; }
+.ev-cal { max-width: 1440px; margin: 0 auto; padding: 96px 16px 4rem; }
 .ev-cal-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; margin-bottom: 2.2rem; }
 .ev-cal-head .ev-title, .ev-cal-head .ev-count-wrap { align-items: center; }
 .ev-cal-head .ev-21 { font-size: clamp(5rem, 10vw, 8rem); }
 .ev-cal-period { margin: 0; font-size: 1.05rem; color: rgba(255, 255, 255, 0.82); }
 
-.ev-cal-body { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
-.ev-cal-side { display: flex; flex-direction: column; gap: 0.9rem; }
+/* três colunas: legenda | calendário | ranking ao vivo (em telas médias o ranking fica em cima da legenda) */
+.ev-cal-body {
+  display: grid; grid-template-columns: 250px minmax(0, 1fr) 250px; grid-template-areas: "side main rank";
+  gap: 1.4rem; align-items: start;
+}
+.ev-cal-side { grid-area: side; display: flex; flex-direction: column; gap: 0.9rem; }
+.ev-cal-main { grid-area: main; }
+@media (max-width: 1380px) and (min-width: 1181px) {
+  .ev-cal-body { grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "rank main" "side main"; }
+}
 .ev-cal-card {
   display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.1rem; border-radius: 16px; text-align: left;
   background: var(--ev-glass); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; font: inherit;
@@ -574,7 +643,13 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-chip-meet { --chip-bg: rgba(110, 220, 255, 0.15); --chip-line: rgba(110, 220, 255, 0.65); }
 .ev-chip-extra { --chip-bg: rgba(255, 140, 180, 0.15); --chip-line: rgba(255, 140, 180, 0.6); }
 .ev-chip-video { --chip-bg: rgba(180, 77, 255, 0.28); --chip-line: rgba(214, 160, 255, 0.85); }
-.ev-chip-placement { --chip-bg: rgba(255, 255, 255, 0.14); --chip-line: rgba(255, 255, 255, 0.85); animation: ev-glass-pulse 2.2s ease-out infinite; }
+/* teste de nivelamento: cor própria (laranja), diferente das atividades do dia, também no modo equipe */
+.ev-chip-placement, .ev-chip.ev-chip-placement.is-now { --chip-bg: rgba(255, 138, 61, 0.28); --chip-line: #ff9a4d; box-shadow: 0 0 14px rgba(255, 138, 61, 0.45); animation: ev-place-pulse 2.2s ease-out infinite; }
+.ev-cal-legend .ev-chip-placement { animation: none; box-shadow: none; }
+@keyframes ev-place-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 138, 61, 0.6); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(255, 138, 61, 0); }
+}
 
 /* Nível validado, em destaque acima do calendário */
 .ev-cal-level {
@@ -642,8 +717,53 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-cal-day.is-first { border-color: rgba(214, 160, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(214, 160, 255, 0.4); }
 .ev-cal-day.is-first .ev-cal-day-num, .ev-cal-day.is-last .ev-cal-day-num { color: var(--ev-vivid); -webkit-text-stroke: 1px #fff; paint-order: stroke fill; }
 .ev-cal-day.is-last { border-color: rgba(110, 220, 255, 0.6); }
-.ev-cal-day.is-welcome { border-style: dashed; border-color: rgba(214, 160, 255, 0.6); justify-content: center; align-items: center; }
-.ev-cal-welcome { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.7rem 0.6rem; border-radius: 14px; font-size: 0.85rem; text-align: center; white-space: normal; }
+/* "Iniciar o evento": vídeo de boas-vindas, em destaque acima do calendário */
+.ev-cal-start {
+  display: flex; align-items: center; gap: 0.9rem; width: 100%; margin-bottom: 1.1rem; padding: 0.9rem 1.1rem;
+  border-radius: 18px; cursor: pointer; text-align: left; color: #fff; font: inherit;
+  background: linear-gradient(110deg, rgba(180, 77, 255, 0.45), rgba(110, 60, 220, 0.25));
+  border: 1.5px solid rgba(214, 160, 255, 0.85); box-shadow: 0 0 26px rgba(180, 77, 255, 0.4);
+  transition: transform 0.25s var(--split-ease), box-shadow 0.25s;
+}
+.ev-cal-start:hover { transform: translateY(-3px); box-shadow: 0 0 36px rgba(180, 77, 255, 0.65); }
+.ev-cal-start-icon { font-size: 1.9rem; }
+.ev-cal-start-text { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; min-width: 0; }
+.ev-cal-start-text strong { font-size: 1.2rem; }
+.ev-cal-start-text span { font-size: 0.88rem; color: rgba(255, 255, 255, 0.82); }
+.ev-cal-start-go {
+  flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: #fff; color: var(--ev-purple, #7c3aed); font-size: 1rem; animation: ev-glass-pulse 2.2s ease-out infinite;
+}
+
+/* Ranking ao vivo e pontuação do participante (coluna da direita) */
+.ev-cal-rank { grid-area: rank; display: flex; flex-direction: column; gap: 0.9rem; }
+.ev-cal-score {
+  display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 1rem; border-radius: 18px; text-align: center;
+  background: radial-gradient(80% 120% at 50% 0%, rgba(255, 216, 77, 0.3), transparent 70%), rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(255, 216, 77, 0.8); box-shadow: 0 0 28px rgba(255, 216, 77, 0.3);
+}
+.ev-cal-score[hidden] { display: none; }
+.ev-cal-score-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #ffe58a; }
+.ev-cal-score-num { font-size: 2.6rem; line-height: 1.1; color: var(--ev-gold); font-variant-numeric: tabular-nums; }
+.ev-cal-score-num small { font-size: 0.95rem; color: #fff; font-weight: 600; }
+.ev-cal-score-pos { font-size: 0.9rem; color: rgba(255, 255, 255, 0.9); }
+.ev-cal-score.is-bump { animation: ev-score-bump 0.7s var(--split-ease); }
+@keyframes ev-score-bump { 30% { transform: scale(1.08); box-shadow: 0 0 44px rgba(255, 216, 77, 0.7); } }
+.ev-cal-rank-card .ev-cal-card-title { display: flex; align-items: center; gap: 0.5rem; }
+.ev-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.7); animation: ev-live 1.6s ease-out infinite; }
+@keyframes ev-live { 70%, 100% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); } }
+.ev-cal-rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.ev-cal-rank-list li {
+  display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem;
+  padding: 0.4rem 0.55rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 0.86rem;
+}
+.ev-cal-rank-list li.is-me { background: rgba(255, 216, 77, 0.16); border: 1px solid rgba(255, 216, 77, 0.7); }
+.ev-cal-rank-list li.is-gap { background: none; justify-items: center; grid-template-columns: 1fr; padding: 0; color: rgba(255, 255, 255, 0.5); }
+.ev-cal-rank-pos { font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.ev-cal-rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-cal-rank-pts { font-weight: 700; color: var(--ev-gold); font-variant-numeric: tabular-nums; }
+.ev-cal-rank-list .ev-cal-rank-empty { display: block; padding: 0.6rem; text-align: center; color: rgba(255, 255, 255, 0.7); }
+.ev-cal-rank-foot { margin: 0.3rem 0 0; font-size: 0.78rem; color: rgba(255, 255, 255, 0.6); }
 /* 05/02: card do resultado, em destaque dourado */
 .ev-cal-day.is-result { border-color: rgba(255, 216, 77, 0.75); background: rgba(255, 216, 77, 0.1); box-shadow: 0 0 26px rgba(255, 216, 77, 0.25); }
 .ev-cal-day.is-result .ev-cal-day-num { color: var(--ev-gold); }
@@ -714,7 +834,8 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
   margin: 1rem auto 0; padding: 0.7rem 1.1rem; max-width: 900px; border-radius: 999px;
   background: var(--ev-glass); border: 1px solid var(--ev-glass-line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
-.ev-me-points strong { color: var(--ev-gold); font-size: 1.1rem; }
+.ev-me-points { padding: 0.2rem 0.75rem; border-radius: 999px; background: rgba(255, 216, 77, 0.16); border: 1px solid rgba(255, 216, 77, 0.7); box-shadow: 0 0 14px rgba(255, 216, 77, 0.3); }
+.ev-me-points strong { color: var(--ev-gold); font-size: 1.25rem; }
 .ev-me-today { color: rgba(255, 255, 255, 0.85); font-size: 0.92rem; }
 .ev-cal-page .ev-nav > .ev-back:not(.ev-logout) { margin-left: auto; }
 .ev-cal-page .ev-nav { gap: 0.6rem; }
@@ -756,6 +877,11 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.3rem; margin-bottom: 1rem; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
 .ev-auth-tabs button { padding: 0.55rem 0.6rem; border-radius: 999px; border: 0; background: none; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
 .ev-auth-tabs button.is-on { background: var(--ev-purple); box-shadow: 0 0 18px var(--ev-glow); }
+/* "Já sou aluno" em destaque (dourado), mesmo quando não está selecionada */
+.ev-auth-tabs .ev-auth-tab-student { color: #ffe58a; box-shadow: inset 0 0 0 1.5px rgba(255, 216, 77, 0.75); }
+.ev-auth-tabs .ev-auth-tab-student.is-on { color: #1a1030; background: linear-gradient(120deg, #ffe58a, #ffc94d); box-shadow: 0 0 20px rgba(255, 216, 77, 0.55); }
+.ev-auth-hint { margin: -0.4rem 0 0.9rem; font-size: 0.85rem; line-height: 1.45; text-align: center; color: rgba(255, 255, 255, 0.8); }
+.ev-auth:not(.is-login) .ev-auth-old { display: none; }
 .ev-auth-form { display: flex; flex-direction: column; gap: 0.75rem; }
 .ev-auth-form label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.88rem; font-weight: 600; }
 .ev-auth-form input[type="text"], .ev-auth-form input[type="password"] {
@@ -956,7 +1082,10 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 /* Telas médias (notebook pequeno, tablet deitado): a lateral vai para cima e o calendário usa a largura toda */
 @media (max-width: 1180px) {
   .ev-cal-body { grid-template-columns: 1fr; }
+  .ev-cal-body { grid-template-areas: "side" "rank" "main"; }
   .ev-cal-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+  .ev-cal-rank { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); align-items: start; }
+  .ev-cal-start-text strong { font-size: 1.05rem; }
 }
 /* Tablet em pé e celular: os dias viram cartões em lista (3 colunas no tablet, 2 no celular),
    sem a linha dos dias da semana — cada cartão já mostra o seu (ex.: "Monday · 11/01") */
@@ -966,6 +1095,8 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
   .ev-cal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
   .ev-cal-day.is-blank { display: none; }
   .ev-cal-day { min-height: 124px; }
+  /* tablet em pé e celular: o calendário vem antes do ranking (os pontos já aparecem em destaque no topo) */
+  .ev-cal-body { grid-template-areas: "side" "main" "rank"; }
   .ev-cal-day-head { flex-direction: row; align-items: center; justify-content: space-between; }
   .ev-cal-wd { display: inline; }
   /* com a lateral em 2 colunas, o card "atrasado" ocupa a linha toda em vez de ficar sozinho pela metade */
@@ -1020,7 +1151,7 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
   .split, .split.is-leaving, .split-event, .split-under, .ev-hero-in, .split-new, .split-new::after, .split-new-ping::before,
   .split-peek, .ev-day, .ev-21, .ev-ticker-track, .ev-title-main, .ev-zap-flash, .ev-zap-ring, .ev-zap-bolt path { animation: none !important; }
   .ev-zap { display: none; }
-  .ev-cal-day, .ev-cal-card, .ev-cal-day.is-struck, .ev-cal-note.is-pop, .ev-chip-placement, .ev-lt[open], .ev-lt-q, .ev-lt-result, .ev-cal-level { animation: none !important; }
+  .ev-cal-day, .ev-cal-card, .ev-cal-day.is-struck, .ev-cal-note.is-pop, .ev-chip-placement, .ev-cal-start-go, .ev-live-dot, .ev-cal-score, .ev-lt[open], .ev-lt-q, .ev-lt-result, .ev-cal-level { animation: none !important; }
   .ev-progress-bar span, .ev-step { transition: none !important; }
   .split, .split-side, .split-under, .split-inner, .split-cta, .ev-21 { transition: none !important; }
   .split[data-hover] .split-inner { animation: none !important; }

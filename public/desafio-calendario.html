@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Novera · Calendário do Desafio dos 21 dias</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
@@ -47,10 +50,11 @@
         <div class="ev-cal-card">
           <strong class="ev-cal-card-title">Legenda e pontos</strong>
           <ul class="ev-cal-legend">
+            <li class="ev-chip ev-chip-placement"><span>📝 Teste de nivelamento</span><em>1 ponto</em></li>
             <li class="ev-chip ev-chip-link"><span>▶ Atividade do dia</span><em>1 ponto</em></li>
             <li class="ev-chip ev-chip-late"><span>⏰ Atividade extra</span><em>0,5 ponto</em></li>
             <li class="ev-chip ev-chip-surprise"><span>😮 Atividade surpresa</span></li>
-            <li class="ev-chip ev-chip-meet"><span>🗣️ Encontro de conversação</span></li>
+            <li class="ev-chip ev-chip-meet"><span>🗣️ Encontro de conversação · Conversa extra</span></li>
           </ul>
           <ul class="ev-cal-rule">
             <li><span aria-hidden="true">📝</span><span>O teste de nivelamento já está liberado.</span></li>
@@ -76,6 +80,11 @@
       </aside>
 
       <section class="ev-cal-main" aria-labelledby="cal-title">
+        <button class="ev-cal-start" type="button" id="cal-start">
+          <span class="ev-cal-start-icon" aria-hidden="true">🎬</span>
+          <span class="ev-cal-start-text"><strong>Iniciar o evento</strong><span>Assista ao vídeo de boas-vindas e entenda como funciona o desafio.</span></span>
+          <span class="ev-cal-start-go" aria-hidden="true">▶</span>
+        </button>
         <h2 class="ev-cal-title" id="cal-title">January</h2>
         <div class="ev-cal-week" aria-hidden="true">
           <span>Sunday</span><span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span><span>Saturday</span>
@@ -83,6 +92,19 @@
         <ol class="ev-cal-grid" id="cal-grid"></ol>
         <p class="ev-cal-note" id="cal-note" role="status"></p>
       </section>
+
+      <aside class="ev-cal-rank" aria-labelledby="cal-rank-title">
+        <div class="ev-cal-score" id="cal-score" hidden>
+          <span class="ev-cal-score-label">⭐ Sua pontuação</span>
+          <strong class="ev-cal-score-num"><span id="cal-score-points">0</span> <small>pontos</small></strong>
+          <span class="ev-cal-score-pos" id="cal-score-pos"></span>
+        </div>
+        <div class="ev-cal-card ev-cal-rank-card">
+          <strong class="ev-cal-card-title" id="cal-rank-title">🏆 Ranking ao vivo <span class="ev-live-dot" aria-hidden="true"></span></strong>
+          <ol class="ev-cal-rank-list" id="cal-rank-list"></ol>
+          <p class="ev-cal-rank-foot" id="cal-rank-foot">O ranking atualiza sozinho. Bora subir! 🚀</p>
+        </div>
+      </aside>
     </div>
   </main>
 
@@ -100,15 +122,16 @@
     <div class="ev-auth-head">
       <span class="ev-auth-ticket" aria-hidden="true">🎟️</span>
       <h2 id="cal-auth-title">Garanta seu passaporte</h2>
-      <p>Crie seu acesso ao Desafio dos 21 dias. É rapidinho: só nome e senha.</p>
+      <p>Crie seu acesso ao Desafio dos 21 dias. É rapidinho!</p>
     </div>
     <div class="ev-auth-tabs" role="tablist">
+      <button type="button" role="tab" class="ev-auth-tab-student" id="cal-auth-tab-old" aria-selected="false">⭐ Já sou aluno</button>
       <button type="button" role="tab" class="is-on" id="cal-auth-tab-new" aria-selected="true">Quero me inscrever</button>
-      <button type="button" role="tab" id="cal-auth-tab-old" aria-selected="false">Já tenho cadastro</button>
     </div>
+    <p class="ev-auth-hint ev-auth-old">Aluno da Novera? Entre com o <strong>mesmo usuário (ou e-mail) e senha da plataforma</strong>. Já se inscreveu no desafio? Use o nome e a senha que você criou.</p>
     <form class="ev-auth-form" id="cal-auth-form" novalidate>
-      <label>Seu nome
-        <input type="text" id="cal-auth-name" autocomplete="name" maxlength="60" required placeholder="Ex.: Maria Souza">
+      <label><span id="cal-auth-name-label">Seu nome</span>
+        <input type="text" id="cal-auth-name" autocomplete="name" maxlength="120" required placeholder="Ex.: Maria Souza">
       </label>
       <label>Senha
         <input type="password" id="cal-auth-pass" autocomplete="new-password" maxlength="128" required>

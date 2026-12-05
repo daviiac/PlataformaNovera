@@ -221,11 +221,18 @@
       onDone: () => { label.textContent = '🔥 O desafio já começou!'; count.hidden = true; },
     });
 
+    // preço: aluno Novera não paga; quem não é aluno garante a vaga por R$ 49,90
+    const price = el('div', 'ev-price');
+    const priceMain = el('p', 'ev-price-main');
+    priceMain.append('💜 ', el('strong', null, 'Alunos Novera participam gratuitamente!'), ' Não é aluno? Garanta sua vaga por apenas ',
+      el('span', 'ev-price-tag', 'R$ 49,90'), '!');
+    price.append(priceMain, el('p', 'ev-price-sub', 'Mas o futuro pode ser diferente: basta você querer, e amanhã poderá fazer parte da nossa família!'));
+
     const cta = el('span', 'split-cta split-cta-event');
     cta.append('🎟️ Garantir meu passaporte ', el('span', 'arrow', '→'));
     const hurry = el('span', 'ev-hurry', '🔥 Corre! As vagas são limitadas.');
 
-    inner.append(badges, bigTitle('h2'), lead, wrap, cta, hurry);
+    inner.append(badges, bigTitle('h2'), lead, price, wrap, cta, hurry);
 
     const paper = el('span', 'split-paper');
     paper.setAttribute('aria-hidden', 'true');

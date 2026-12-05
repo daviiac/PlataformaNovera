@@ -151,9 +151,9 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   assert.equal(future.data.code, 'LOCKED_FUTURE');
   assert.equal((await c('POST', '/api/event/p/days/3', { json: { text: 'x' } })).status, 403);
   assert.equal((await c('GET', '/api/event/p/days/4')).data.code, 'LOCKED_FUTURE');
-  // dias sem atividade (encontros e surpresa) não têm entrega
+  // dia de encontro não tem entrega; o dia 7 (17/01) agora tem atividade (abre só no dia)
   assert.equal((await c('GET', '/api/event/p/days/6')).status, 404);
-  assert.equal((await c('GET', '/api/event/p/days/7')).status, 404);
+  assert.equal((await c('GET', '/api/event/p/days/7')).data.code, 'LOCKED_FUTURE');
 
   // entrega do quiz: corrigido no servidor, uma vez só
   const answers = C.tierContent(2, 'mid').task.questions.map((q) => q.a);
@@ -192,10 +192,11 @@ test('teste de nivelamento: liberado antes do início, guarda o nível e define 
   assert.equal(half.status, 400, 'teste pela metade não vale');
   const ok = await c('POST', '/api/event/p/days/1/level', { json: { level: 'B2', correct: 17, total: 21 } });
   assert.equal(ok.status, 201);
-  assert.equal(ok.data.tier, 'adv');
+  assert.equal(ok.data.tier, 'mid', 'B1 e B2 ficam no intermediário');
   const me = (await c('GET', '/api/event/p/me')).data;
   assert.equal(me.level, 'B2');
-  assert.equal(me.tier, 'adv');
+  assert.equal(me.tier, 'mid');
+  assert.deepEqual(Object.keys(me.tierLabels), ['starter', 'basic', 'mid', 'adv']);
   assert.equal(me.points, 1);
   assert.equal(me.days[1], 'done');
   assert.equal((await c('POST', '/api/event/p/days/1/level', { json: { level: 'C1', correct: 20, total: 21 } })).status, 409, 'só uma vez');
@@ -359,6 +360,88 @@ test('LGPD: o participante baixa os próprios dados e apaga tudo (com a senha); 
   await admin('POST', '/api/auth/login', { json: { identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } });
   assert.equal((await admin('DELETE', `/api/event-admin/participants/${id}`)).status, 200);
   assert.equal((await h('GET', '/api/event/p/me')).status, 401);
+});
+
+test('quatro níveis: A1 básico, A2 iniciante, B1–B2 intermediário e C1 avançado, com conteúdo em todos os dias', () => {
+  assert.deepEqual(C.TIERS, ['starter', 'basic', 'mid', 'adv']);
+  assert.deepEqual(['A1', 'A2', 'B1', 'B2', 'C1'].map(C.tierOf), ['starter', 'basic', 'mid', 'mid', 'adv']);
+  assert.equal(C.TIER_LABELS.starter, 'A1 · Básico');
+  assert.equal(C.TIER_LABELS.basic, 'A2 · Iniciante');
+  assert.equal(C.TIER_LABELS.mid, 'B1–B2 · Intermediário');
+  assert.equal(C.TIER_LABELS.adv, 'C1 · Avançado');
+  for (const day of Object.keys(C.DAYS)) {
+    for (const tier of C.TIERS) assert.ok(C.tierContent(day, tier).task, `dia ${day}, faixa ${tier}: tem tarefa`);
+  }
+  // o A1 é mais leve que o A2 nas tarefas escritas
+  for (const day of Object.keys(C.DAYS)) {
+    const a1 = C.tierContent(day, 'starter').task;
+    const a2 = C.tierContent(day, 'basic').task;
+    if (a1.kind === 'text' && a2.kind === 'text' && a1 !== a2) assert.ok(a1.minWords < a2.minWords, `dia ${day}`);
+  }
+  for (const extra of C.EXTRAS) if (extra.kind === 'text') assert.ok(extra.minWords.starter > 0);
+  // dia 7 (17/01): atividade nova, além da surpresa
+  assert.ok(C.TASK_DAYS.includes(7));
+});
+
+test('aluno da plataforma entra no desafio com o mesmo login e senha e aparece no ranking ao vivo', async () => {
+  await setToday(2);
+  await db.query('DELETE FROM auth_attempts');
+  const PASS_JULIA = 'Ipe#Amarelo2027'; // senha fictícia, só deste teste
+  const s = client();
+  const reg = await s('POST', '/api/auth/register', { json: {
+    acceptTerms: true, guardianConsent: true, name: 'Julia Martins', email: 'julia@exemplo.com', username: 'julia.m', password: PASS_JULIA, level: 'A2',
+  } });
+  assert.equal(reg.status, 201);
+
+  // senha errada: mesma mensagem genérica
+  const e = client();
+  const wrong = await e('POST', '/api/event/p/login', { json: { name: 'julia.m', password: 'Errada#2027x' } });
+  assert.equal(wrong.status, 401);
+  assert.equal(wrong.data.error, 'Nome ou senha incorretos.');
+  // usuário da plataforma: entra como participante (não vai para o painel)
+  const ok = await e('POST', '/api/event/p/login', { json: { name: 'julia.m', password: PASS_JULIA } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.student, true);
+  assert.ok(!ok.data.redirect);
+  const me = (await e('GET', '/api/event/p/me')).data;
+  assert.equal(me.name, 'Julia Martins');
+  assert.equal(me.points, 0);
+  // pelo e-mail também entra, no mesmo participante
+  const e2 = client();
+  assert.equal((await e2('POST', '/api/event/p/login', { json: { name: 'JULIA@exemplo.com', password: PASS_JULIA } })).status, 200);
+  const linked = await db.query("SELECT p.id, p.password_hash FROM challenge_participants p JOIN users u ON u.id = p.user_id WHERE u.username = 'julia.m'");
+  assert.equal(linked.length, 1, 'um participante só por conta');
+  assert.ok(!(await require('bcryptjs').compare(PASS_JULIA, linked[0].password_hash)), 'a senha da plataforma não é copiada');
+  // o nome da conta não ocupa o nome de quem se inscreve pelo desafio
+  assert.equal((await register('Julia Martins', 'Sol#Nascente2027')).r.status, 201);
+
+  // pontua e aparece no ranking: só primeiro nome + inicial e os pontos
+  const answers = C.tierContent(2, 'basic').task.questions.map((q) => q.a);
+  assert.equal((await e('POST', '/api/event/p/days/2', { json: { tier: 'basic', answers, open: ['I would try it because it is fast.'] } })).status, 201);
+  const rank = await e('GET', '/api/event/p/ranking');
+  assert.equal(rank.status, 200);
+  assert.equal(rank.data.me.name, 'Julia M.');
+  assert.equal(rank.data.me.points, 1);
+  assert.equal(rank.data.me.me, true);
+  assert.ok(rank.data.top.length <= 10);
+  rank.data.top.forEach((r, i) => {
+    assert.deepEqual(Object.keys(r).sort(), ['me', 'name', 'points', 'pos']);
+    if (i) assert.ok(r.points <= rank.data.top[i - 1].points && r.pos >= rank.data.top[i - 1].pos, 'em ordem de pontos');
+  });
+  assert.ok(!/password|\$2|"id"/.test(JSON.stringify(rank.data)), 'nada de senha nem id no ranking');
+  assert.equal(rank.data.total, (await db.one('SELECT COUNT(*)::int AS n FROM challenge_participants')).n);
+  // sem cadastro no desafio não vê; a equipe vê
+  assert.equal((await client()('GET', '/api/event/p/ranking')).status, 401);
+  const admin = client();
+  await admin('POST', '/api/auth/login', { json: { identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } });
+  const staffRank = await admin('GET', '/api/event/p/ranking');
+  assert.equal(staffRank.status, 200);
+  assert.equal(staffRank.data.me, null);
+
+  // aluno desativado pela escola sai do desafio e não entra de novo
+  await db.query("UPDATE users SET active = false WHERE username = 'julia.m'");
+  assert.equal((await e('GET', '/api/event/p/me')).status, 401);
+  assert.equal((await client()('POST', '/api/event/p/login', { json: { name: 'julia.m', password: PASS_JULIA } })).status, 401);
 });
 
 test('segurança: microfone liberado só na tela do calendário; pedidos de outro site são recusados', async () => {
