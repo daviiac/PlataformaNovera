@@ -588,6 +588,15 @@ staffRouter.patch('/submissions/:id', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---------- Salas das conversas extras: davi e profnovera conduzem e abrem a sala em qualquer dia ----------
+const TALK_HOSTS = (process.env.EVENT_TALK_HOSTS || 'davi,profnovera').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const isTalkHost = (user) => Boolean(user && TALK_HOSTS.includes(String(user.username || '').toLowerCase()));
+
+staffRouter.get('/talks', ah(async (req, res) => {
+  if (!isTalkHost(req.user)) return res.status(403).json({ error: 'Só quem conduz as conversas extras vê as salas.', code: 'FORBIDDEN' });
+  res.json({ links: C.TALK_LINKS });
+}));
+
 // ---------- Liberação de acesso: só o login do davi (administrador) libera quem pagou pelo WhatsApp ----------
 const APPROVERS = (process.env.EVENT_APPROVERS || 'davi').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const canApprove = (user) => Boolean(user && user.role === 'admin' && APPROVERS.includes(String(user.username || '').toLowerCase()));

@@ -3,7 +3,8 @@
    Dia 1: teste de nivelamento, liberado desde o cadastro. Outros dias com atividade: abrem só no próprio dia (o servidor decide).
    Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade + atividade surpresa (só o nome).
    Dias 5, 9, 13 e 17: conversa extra. Encontros, surpresas e conversas ficam travados fora do próprio dia;
-   a sala do Meet da conversa extra vem do servidor só no dia (me.talkUrl).
+   a sala do Meet da conversa extra vem do servidor só no dia (me.talkUrl). davi e profnovera, que conduzem
+   as conversas, recebem todas as salas (/api/event-admin/talks) e abrem em qualquer dia.
    Dia que passou sem entrega: recupera com uma atividade extra (0,5 ponto).
    05/02 (25 dias depois do início): resultado do desafio. */
 (function (root) {
@@ -108,6 +109,8 @@
     $('cal-open').hidden = false;
     const isAdmin = staff?.role === 'admin';
     const isStaff = isAdmin || staff?.role === 'teacher';
+    // davi e profnovera conduzem as conversas extras: o servidor entrega as salas só para eles (os demais recebem 403)
+    const hostLinks = isStaff ? await Novera.api('/api/event-admin/talks').then((r) => r.links).catch(() => null) : null;
     const start = event.eventDate;
     const dateOf = (n) => S.addDays(start, n - 1);
 
@@ -209,6 +212,8 @@
 
     function onSide(item, cell) {
       const what = SIDE_NAME[item.type];
+      const hostUrl = item.type === 'talk' && hostLinks?.[cell.n];
+      if (hostUrl) { window.open(hostUrl, '_blank', 'noopener'); return; }
       if (staffMode) { say(`👀 Modo equipe: ${what} do Day ${cell.n} abre para os alunos só em ${ddmm(cell.date)}.`); return; }
       if (!me) { openAuth(); return; }
       const st = sideState(cell.n, me.today);
@@ -235,12 +240,13 @@
         if (n === today) li.setAttribute('aria-current', 'date'); else li.removeAttribute('aria-current');
       });
       sideChips.forEach(({ b, item, n }) => {
-        const st = staffMode ? 'staff' : sideState(n, today);
+        const host = item.type === 'talk' && Boolean(hostLinks?.[n]);
+        const st = host ? 'host' : (staffMode ? 'staff' : sideState(n, today));
         b.classList.remove('is-now', 'is-locked', 'is-closed');
         if (st === 'locked') b.classList.add('is-locked');
         if (st === 'closed') b.classList.add('is-closed');
-        if (st === 'today') b.classList.add('is-now');
-        const open = st === 'today' && item.type === 'talk' && me?.talkUrl;
+        if (st === 'today' || st === 'host') b.classList.add('is-now');
+        const open = host || (st === 'today' && item.type === 'talk' && me?.talkUrl);
         setChip(b, st === 'locked' ? `🔒 ${item.label.replace(/^\S+\s/, '')}` : `${item.label}${open ? ' ↗' : ''}`);
         b.title = open ? 'Entrar na sala do Google Meet' : '';
       });

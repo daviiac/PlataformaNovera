@@ -19,7 +19,7 @@ const app = require('../src/app');
 const db = require('../src/db');
 const challenge = require('../src/challenge');
 const C = require('../src/challenge-content');
-const { ensureAdmin } = require('../scripts/seed');
+const { ensureAdmin, ensureTeacher } = require('../scripts/seed');
 
 const TEST_ADMIN_USER = 'admin-evento';
 const TEST_ADMIN_PASSWORD = 'Lago#Verde2026y';
@@ -513,6 +513,32 @@ test('quem não é aluno espera a liberação: só o login do davi libera ou rec
   assert.equal(await db.one('SELECT 1 FROM challenge_participants WHERE id = $1', [dudaId]), null);
   assert.equal((await duda.c('GET', '/api/event/p/me')).status, 401);
   assert.equal((await davi('DELETE', `/api/event-admin/approvals/${carlaId}`)).status, 404, 'quem já foi liberado não é recusado por aqui');
+});
+
+test('salas das conversas extras: davi e profnovera recebem todas; outra pessoa da equipe e alunos não', async () => {
+  await setToday(2);
+  const PASS_DAVI = 'Serra#Alta2027'; // senhas fictícias, só deste teste
+  const PASS_PROF = 'Mar#Azul2027';
+  const PASS_OTHER = 'Vale#Verde2027';
+  await ensureAdmin({ username: 'davi', password: PASS_DAVI, name: 'Davi Teste' });
+  await ensureTeacher({ username: 'profnovera', password: PASS_PROF, name: 'Professor(a) Novera' });
+  await ensureTeacher({ username: 'outraprof', password: PASS_OTHER, name: 'Outra Professora' });
+  const as = async (identifier, password) => {
+    const c = client();
+    assert.equal((await c('POST', '/api/auth/login', { json: { identifier, password } })).status, 200);
+    return c;
+  };
+  for (const [user, pass] of [['davi', PASS_DAVI], ['profnovera', PASS_PROF]]) {
+    const r = await (await as(user, pass))('GET', '/api/event-admin/talks');
+    assert.equal(r.status, 200, user);
+    assert.deepEqual(r.data.links, C.TALK_LINKS, `${user}: todas as salas, em qualquer dia`);
+  }
+  assert.equal((await (await as('outraprof', PASS_OTHER))('GET', '/api/event-admin/talks')).status, 403);
+  assert.equal((await (await as(TEST_ADMIN_USER, TEST_ADMIN_PASSWORD))('GET', '/api/event-admin/talks')).status, 403);
+  assert.equal((await client()('GET', '/api/event-admin/talks')).status, 401);
+  const { c } = await register('Bia Lopes', 'Sol#Nascente2027');
+  assert.equal((await c('GET', '/api/event-admin/talks')).status, 401, 'participante do evento não vê as salas');
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'Day 2: aluno sem sala');
 });
 
 test('segurança: microfone liberado só na tela do calendário; pedidos de outro site são recusados', async () => {
