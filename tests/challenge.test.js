@@ -344,6 +344,10 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   const evCss = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
   assert.match(evCss, /\.ev-nav > \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/, 'só o "Voltar" do topo vai para a direita');
   assert.doesNotMatch(evCss, /\n  \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/);
+  const actCss = fs.readFileSync(path.join(ROOT, 'public/css/activities.css'), 'utf8');
+  assert.match(actCss, /\.lesson-main \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/, 'admin: aulas não passam do cartão');
+  assert.match(actCss, /\.lesson-link input \{ flex: 1; min-width: min\(200px, 100%\);/);
+  assert.match(actCss, /\.lesson-hw \.tag \{ max-width: 100%; white-space: normal; \}/);
   // selos dos dias: ícone separado do texto e sem hifenização ("conversa-ção")
   assert.match(calJs, /const setChip = \(b, label\) => \{[\s\S]{0,200}'ev-chip-ico'[\s\S]{0,80}'ev-chip-txt'/);
   assert.doesNotMatch(calJs, /b\.textContent = /, 'texto dos selos sempre pelo setChip');
