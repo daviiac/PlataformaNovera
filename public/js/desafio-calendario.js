@@ -254,7 +254,7 @@
         if (staffMode) {
           b.classList.remove('is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
           b.classList.add('is-now');
-          setChip(b, n === 1 ? '📝 Ver o teste' : '👀 Ver atividade');
+          setChip(b, n === 1 ? '📝 Teste de nivelamento' : '👀 Ver atividade');
           return;
         }
         const st = chipState(me?.days?.[n]);

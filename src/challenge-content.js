@@ -902,13 +902,14 @@ function extraFor(missedDay) {
 const TASK_DAYS = [1, ...Object.keys(DAYS).map(Number)].sort((a, b) => a - b);
 
 /**
- * Sala do Google Meet de cada conversa extra (Day 5 = 15/01, Day 9 = 19/01, Day 13 = 23/01).
+ * Sala do Google Meet de cada conversa extra (Day 5 = 15/01, Day 9 = 19/01, Day 13 = 23/01, Day 17 = 27/01).
  * Fica só no servidor: o participante recebe o link apenas no próprio dia (em /me).
  */
 const TALK_LINKS = {
   5: 'https://meet.google.com/fqe-dayh-nws',
   9: 'https://meet.google.com/cfe-wjeh-kon',
   13: 'https://meet.google.com/sqe-frph-csx',
+  17: 'https://meet.google.com/urz-fnap-vqg',
 };
 
 /** Junta as partes "all" e da faixa: blocos de "all" primeiro, tarefa da faixa (ou de "all"). */
