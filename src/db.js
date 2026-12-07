@@ -275,6 +275,11 @@ const MIGRATIONS = [
        ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'admin', 'teacher'));
      END LOOP;
    END $$`,
+  // Aluno da plataforma no desafio: entra com o mesmo login e senha; o participante fica ligado à conta.
+  'ALTER TABLE challenge_participants ADD COLUMN IF NOT EXISTS user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE',
+  // Quem não é aluno se inscreve, paga pelo WhatsApp e espera a equipe liberar o acesso (quem já estava inscrito segue liberado).
+  'ALTER TABLE challenge_participants ADD COLUMN IF NOT EXISTS approval_pending BOOLEAN NOT NULL DEFAULT false',
+  'ALTER TABLE challenge_participants ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ',
 ];
 
 const STATEMENTS = [...SCHEMA.split(';').map((s) => s.trim()).filter(Boolean), ...MIGRATIONS, ...LOCKDOWN];

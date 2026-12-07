@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * Desafio dos 21 dias: o conteúdo de cada dia, com temas atuais, em três faixas de nível
+ * Desafio dos 21 dias: o conteúdo de cada dia, com temas atuais, em quatro faixas de nível
  * (o nível vem do teste de nivelamento do dia 1):
- *   basic = Básico (A1–A2) · mid = Intermediário (B1) · adv = Avançado (B2–C1)
+ *   starter = Básico (A1, para quem nunca estudou) · basic = Iniciante (A2)
+ *   mid = Intermediário (B1–B2) · adv = Avançado (C1)
  *
  * Fica só no servidor: o aluno recebe o conteúdo de um dia apenas quando aquele dia está liberado,
  * e as respostas certas dos quizzes nunca saem daqui (a correção é feita no servidor).
@@ -17,13 +18,14 @@
  *   audio (gravação de voz na própria tela) · dictation (ditado corrigido aqui)
  */
 
-const TIERS = ['basic', 'mid', 'adv'];
-const TIER_LABELS = { basic: 'Básico · A1–A2', mid: 'Intermediário · B1', adv: 'Avançado · B2–C1' };
+const TIERS = ['starter', 'basic', 'mid', 'adv'];
+const TIER_LABELS = { starter: 'A1 · Básico', basic: 'A2 · Iniciante', mid: 'B1–B2 · Intermediário', adv: 'C1 · Avançado' };
 
 /** Faixa de conteúdo para o nível do teste (sem teste: intermediário). */
 function tierOf(level) {
-  if (level === 'A1' || level === 'A2') return 'basic';
-  if (level === 'B2' || level === 'C1') return 'adv';
+  if (level === 'A1') return 'starter';
+  if (level === 'A2') return 'basic';
+  if (level === 'C1') return 'adv';
   return 'mid';
 }
 
@@ -61,12 +63,37 @@ const story = (minWords) => ({
   task: { kind: 'text', prompt: 'Escreva aqui as palavras do brainstorm e, em seguida, a sua história em inglês.', minWords },
 });
 
-/** Dia → conteúdo. Dias sem entrada: 1 (teste de nivelamento), 6 e 13 (encontros), 7 (só surpresa) e 21. */
+/** História do nível A1: as mesmas situações, com frases bem curtas e um modelo. */
+const STORY_STARTER = {
+  blocks: [
+    { t: 'p', text: 'Escolha UMA das situações abaixo.' },
+    { t: 'steps', items: STORY_SCENARIOS },
+    { t: 'tip', text: 'Use frases bem curtas, como no modelo: There is a robot. It is big. It is at my door. I am happy!' },
+  ],
+  task: { kind: 'text', prompt: 'Escreva pelo menos 4 frases curtas em inglês sobre a situação que você escolheu.', minWords: 20 },
+};
+
+/** Dia → conteúdo. Dias sem entrada: 1 (teste de nivelamento), 6 e 13 (encontros) e 21. */
 const DAYS = {
   2: {
     skill: 'Listening', title: 'Flying cars: closer than you think?',
     intro: 'Carros voadores e táxis aéreos elétricos estão em teste no mundo todo. Ouça o áudio (sem ler!) e responda.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'listen', title: 'My car', text: 'Hello! My name is Tom. I have a car. My car is small and red. It is electric. It is very quiet. Look! A flying car! It is in the sky. It is big and white. Wow!' },
+          { t: 'tip', text: 'Ouça quantas vezes quiser, na velocidade lenta. Palavras úteis: small = pequeno · red = vermelho · big = grande · white = branco · sky = céu.' },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'What colour is Tom’s car?', options: ['Red', 'Blue', 'Black'], a: 0 },
+            { q: 'Is Tom’s car big or small?', options: ['Big', 'Small', 'Very big'], a: 1 },
+            { q: 'Where is the flying car?', options: ['In the sky', 'In the street', 'In the house'], a: 0 },
+          ],
+          open: ['Escreva em inglês a cor do seu carro favorito. Ex.: My favourite car is blue.'],
+        },
+      },
       basic: {
         blocks: [
           { t: 'listen', title: 'Flying cars', text: 'Do you want a flying car? Many people do! Some companies are testing small electric aircraft that can carry people over cities. Elon Musk also talked about a flying car from Tesla. These vehicles are quiet and use batteries, not gas. They take off and land like helicopters. Today, they are very expensive, and cities need new rules for them. Maybe in ten years you can take an air taxi to work. Would you try it?' },
@@ -119,6 +146,20 @@ const DAYS = {
     skill: 'Speaking', title: 'My AI assistant & my goals for 2027',
     intro: 'Hoje é dia de soltar a voz. A gravação fica salva aqui na plataforma para os professores ouvirem.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'steps', items: SHADOWING_STEPS },
+          { t: 'speak', items: [
+            'Hello, my name is Ana.',
+            'I am from Brazil.',
+            'I like music and movies.',
+            'I use my phone every day.',
+            'My goal for 2027 is to speak English.',
+          ] },
+          { t: 'tip', text: 'Não se preocupe com erros: repetir em voz alta já é um grande passo! Troque "Ana" pelo seu nome.' },
+        ],
+        task: { kind: 'audio', prompt: 'Grave você repetindo as 5 frases (com o seu nome). Fale devagar, sem pressa.', maxSeconds: 90 },
+      },
       basic: {
         blocks: [
           { t: 'steps', items: SHADOWING_STEPS },
@@ -163,6 +204,21 @@ const DAYS = {
     skill: 'Reading', title: 'Robots at home',
     intro: 'Robôs humanoides que dobram roupa e lavam louça já estão em teste. Leia, marque o que entendeu e responda.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'reading', title: 'My robot', text: 'This is Rob. Rob is a robot. He is small and white. He has two arms. Rob lives in my house. In the morning, Rob makes coffee. In the afternoon, he cleans the kitchen. Rob is my friend!' },
+          { t: 'tip', text: 'Leia devagar, quantas vezes quiser. Palavras novas: robot = robô · arms = braços · morning = manhã · afternoon = tarde · kitchen = cozinha · friend = amigo.' },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'What is Rob?', options: ['A robot', 'A dog', 'A boy'], a: 0 },
+            { q: 'What colour is Rob?', options: ['Black', 'White', 'Green'], a: 1 },
+            { q: 'What does Rob make in the morning?', options: ['Coffee', 'Cake', 'Pizza'], a: 0 },
+          ],
+          open: ['Escreva 3 palavras do texto que você aprendeu e o significado.'],
+        },
+      },
       basic: {
         blocks: [
           { t: 'steps', items: MARKED_READING },
@@ -219,6 +275,13 @@ const DAYS = {
     skill: 'Writing', title: 'A street in 2035',
     intro: 'Já pensou como seria descrever uma cena do futuro em inglês? Imagine uma rua da sua cidade em 2035: drones entregando comida, carros autônomos, robôs, telões… Descreva tudo o que você "vê".',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'p', text: 'Escreva frases bem curtas sobre o que você "vê". Pode seguir o modelo e trocar as palavras.' },
+          { t: 'tip', text: 'Modelo: There is a drone. There are two robots. The street is clean. The people are happy. Palavras úteis: car = carro · robot = robô · screen = telão · street = rua · clean = limpa · quiet = silenciosa.' },
+        ],
+        task: { kind: 'text', prompt: 'Escreva pelo menos 4 frases curtas em inglês sobre a rua em 2035.', minWords: 15 },
+      },
       basic: {
         blocks: [
           { t: 'p', text: 'Fale do ambiente, das pessoas, das ações e dos objetos. Use frases simples.' },
@@ -241,10 +304,74 @@ const DAYS = {
     },
   },
 
+  7: {
+    skill: 'Vocabulary', title: 'My perfect Sunday',
+    intro: 'Domingo é dia de descansar… e de aprender o vocabulário do tempo livre! Leia, responda e conte como seria o seu domingo perfeito.',
+    tiers: {
+      starter: {
+        blocks: [
+          { t: 'reading', title: 'Sunday', text: 'On Sunday, I wake up late. I eat bread and drink coffee. In the afternoon, I watch a movie with my family. At night, I listen to music. I love Sundays!' },
+          { t: 'tip', text: 'Palavras novas: wake up = acordar · late = tarde · bread = pão · movie = filme · family = família · night = noite.' },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'When does the person wake up?', options: ['Early', 'Late', 'At night'], a: 1 },
+            { q: 'What do they drink?', options: ['Coffee', 'Juice', 'Water'], a: 0 },
+            { q: 'What do they do at night?', options: ['Watch a movie', 'Listen to music', 'Play football'], a: 1 },
+          ],
+          open: ['Escreva 2 frases em inglês sobre o seu domingo. Ex.: On Sunday, I sleep a lot.'],
+        },
+      },
+      basic: {
+        blocks: [
+          { t: 'reading', title: 'A lazy Sunday', text: 'Last Sunday was perfect. I slept until ten o’clock and had pancakes for breakfast. Then I called my best friend and we went to the park by bike. We sat under a tree, ate ice cream and talked for hours. In the evening, I watched two episodes of my favourite series and went to bed early. No alarm, no emails, no stress!' },
+          { t: 'tip', text: 'Expressões do tempo livre: sleep until = dormir até · go by bike = ir de bicicleta · hang out = sair com amigos · go to bed early = dormir cedo.' },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'What did the person have for breakfast?', options: ['Bread', 'Pancakes', 'Eggs'], a: 1 },
+            { q: 'How did they go to the park?', options: ['By car', 'By bus', 'By bike'], a: 2 },
+            { q: 'What did they do in the evening?', options: ['Watched a series', 'Went to a party', 'Worked'], a: 0 },
+          ],
+          open: ['Conte em inglês, em 3 frases, o que você fez no último domingo.'],
+        },
+      },
+      mid: {
+        blocks: [
+          { t: 'p', text: 'Imagine o seu domingo perfeito em 2035: onde você está, com quem, o que faz de manhã, à tarde e à noite, e como a tecnologia ajuda (ou atrapalha) o seu descanso.' },
+          { t: 'tip', text: 'Use estas expressões: sleep in · chill out · binge-watch · hang out with · get some fresh air · switch off my phone.' },
+        ],
+        task: { kind: 'text', prompt: 'Descreva o seu domingo perfeito em 2035, em inglês, usando pelo menos 3 expressões da dica.', minWords: 70 },
+      },
+      adv: {
+        blocks: [
+          { t: 'p', text: 'In an always-online world, is rest becoming a luxury? Describe your ideal digital-free Sunday and argue whether people should "switch off" one day a week.' },
+          { t: 'tip', text: 'Useful vocabulary: unwind · recharge · digital detox · FOMO (fear of missing out) · to be glued to a screen · work-life balance.' },
+        ],
+        task: { kind: 'text', prompt: 'Write your description and your opinion in English (at least two paragraphs).', minWords: 120 },
+      },
+    },
+  },
+
   8: {
     skill: 'Speaking', title: 'A message to a beginner',
     intro: 'Grave um áudio em inglês aqui mesmo na plataforma. Os professores vão ouvir e avaliar.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'p', text: 'Grave um áudio curtinho se apresentando em inglês. Ouça o modelo, repita e depois troque pelas suas informações.' },
+          { t: 'speak', items: [
+            'Hi! My name is Lucas.',
+            'I am twenty years old.',
+            'I live in a big city.',
+            'English is difficult, but I like it.',
+            'I study English with music.',
+          ] },
+        ],
+        task: { kind: 'audio', prompt: 'Grave de 30 segundos a 1 minuto: seu nome, sua idade, sua cidade e o que você acha do inglês.', maxSeconds: 90 },
+      },
       basic: {
         blocks: [
           { t: 'p', text: 'Fale de 1 a 3 minutos sobre as suas maiores dificuldades no inglês. Pode escrever um roteiro antes e misturar frases em português e em inglês.' },
@@ -273,6 +400,28 @@ const DAYS = {
     skill: 'Grammar', title: 'Talking about tech',
     intro: 'Leia a explicação, veja os exemplos e responda ao quiz. A correção aparece na hora.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'grammar', title: 'Verb to be (ser / estar)', rows: [
+            ['I am', 'I am Brazilian. · I am happy.'],
+            ['You / We / They are', 'You are my friend. · They are at school.'],
+            ['He / She / It is', 'She is a teacher. · It is a robot.'],
+            ['Negativa: not', 'I am not tired. · He is not (isn’t) at home.'],
+          ] },
+          { t: 'tip', text: 'Em português, "ser" e "estar" são verbos diferentes. Em inglês, os dois são o mesmo verbo: to be.' },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'I ___ a student.', options: ['am', 'is', 'are'], a: 0 },
+            { q: 'She ___ my sister.', options: ['am', 'is', 'are'], a: 1 },
+            { q: 'We ___ from Brazil.', options: ['am', 'is', 'are'], a: 2 },
+            { q: 'The robot ___ small.', options: ['is', 'are', 'am'], a: 0 },
+            { q: 'They ___ happy today.', options: ['is', 'am', 'are'], a: 2 },
+            { q: 'He ___ not at home.', options: ['are', 'is', 'am'], a: 1 },
+          ],
+        },
+      },
       basic: {
         blocks: [
           { t: 'grammar', title: 'Present simple × present continuous', rows: [
@@ -354,6 +503,10 @@ const DAYS = {
       ],
     },
     tiers: {
+      starter: {
+        blocks: [{ t: 'tip', text: 'Nível A1: escolha uma música lenta e bem conhecida. Não precisa entender tudo: foque nas palavras que se repetem no refrão.' }],
+        task: { kind: 'text', prompt: 'Escreva o nome da música e do artista e 5 palavras novas que você aprendeu, com o significado.', minWords: 12 },
+      },
       basic: { task: { kind: 'text', prompt: 'Escreva o nome da música e do artista, 5 palavras novas e, em pelo menos 3 frases em inglês, a história da música.', minWords: 30 } },
       mid: { task: { kind: 'text', prompt: 'Escreva o nome da música e do artista, 5 palavras novas e a história da música em inglês.', minWords: 60 } },
       adv: { task: { kind: 'text', prompt: 'Write the song title and artist, five new words or expressions, and the story behind the lyrics in English.', minWords: 100 } },
@@ -375,6 +528,7 @@ const DAYS = {
       ],
     },
     tiers: {
+      starter: { blocks: [{ t: 'tip', text: 'Nível A1: frases bem curtas no presente. Com he/she, coloque -s no verbo. Ex.: I play. · She plays. · They work.' }], task: { kind: 'text', prompt: 'Escreva pelo menos 6 frases curtas do jogo.', minWords: 18 } },
       basic: { blocks: [{ t: 'tip', text: 'Tempo verbal: present simple. Bônus: fale de tecnologia ou redes sociais (ex.: She watches videos on her phone).' }], task: { kind: 'text', prompt: 'Escreva pelo menos 6 frases do jogo.', minWords: 30 } },
       mid: { blocks: [{ t: 'tip', text: 'Tempo verbal: past simple. Bônus: conte o que aconteceu no seu fim de semana.' }], task: { kind: 'text', prompt: 'Escreva pelo menos 6 frases do jogo.', minWords: 40 } },
       adv: { blocks: [{ t: 'tip', text: 'Tense: present perfect or second conditional. Make each sentence about technology or current events.' }], task: { kind: 'text', prompt: 'Write at least 6 sentences from the game.', minWords: 50 } },
@@ -385,6 +539,13 @@ const DAYS = {
     skill: 'Listening + Writing', title: 'Dictation',
     intro: 'Ditado! Ouça cada frase e escreva exatamente o que entendeu. Depois de enviar, você vê a frase certa e a sua nota.',
     tiers: {
+      starter: { task: { kind: 'dictation', sentences: [
+        'I have a phone.',
+        'My name is Ana.',
+        'The cat is black.',
+        'I like music.',
+        'We are friends.',
+      ] } },
       basic: { task: { kind: 'dictation', sentences: [
         'I watch videos on my phone every day.',
         'My sister uses an app to learn English.',
@@ -413,6 +574,13 @@ const DAYS = {
     skill: 'Writing', title: 'Solve the problem',
     intro: 'Hoje é dia de resolver um problema em inglês. Escreva uma mensagem ou e-mail completo.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'reading', title: 'Situação', text: 'Você comprou um fone de ouvido pela internet e ele chegou quebrado. Escreva uma mensagem curta para a loja pedindo um novo.' },
+          { t: 'tip', text: 'Modelo: Hello! My name is Ana. I bought headphones. They are broken. I want new headphones, please. Thank you! (bought = comprei · broken = quebrado)' },
+        ],
+        task: { kind: 'text', prompt: 'Escreva sua mensagem em inglês (pode seguir o modelo e trocar as palavras).', minWords: 15 },
+      },
       basic: {
         blocks: [{ t: 'reading', title: 'Situação', text: 'Você comprou fones de ouvido bluetooth numa loja online. Eles chegaram com a caixa amassada e só um lado funciona. Escreva uma mensagem para a loja: explique o problema, diga quando comprou e peça a troca ou o dinheiro de volta.' }],
         task: { kind: 'text', prompt: 'Escreva sua mensagem em inglês.', minWords: 50 },
@@ -449,6 +617,24 @@ const DAYS = {
     skill: 'Reading', title: 'The group chat',
     intro: 'Hoje você lê uma conversa de grupo, do jeito que a gente escreve no celular. Entenda o contexto e responda.',
     tiers: {
+      starter: {
+        blocks: [{ t: 'chat', title: 'Pizza tonight? 🍕', messages: [
+          ['Ana', 'Hi! Pizza tonight?'],
+          ['Leo', 'Yes! What time?'],
+          ['Ana', 'At 8 pm.'],
+          ['Bia', 'I can go too!'],
+          ['Leo', 'Great! See you!'],
+        ] }],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'What do they want to eat?', options: ['Pizza', 'Sushi', 'Cake'], a: 0 },
+            { q: 'What time?', options: ['At 6 pm', 'At 8 pm', 'At 10 pm'], a: 1 },
+            { q: 'Can Bia go?', options: ['Yes', 'No', 'Maybe'], a: 0 },
+          ],
+          open: ['Escreva uma resposta curta para o grupo em inglês. Ex.: Yes! I love pizza!'],
+        },
+      },
       basic: {
         blocks: [{ t: 'chat', title: 'Weekend plans 🎶', messages: [
           ['Ana', 'Hi guys! The festival tickets are on sale now!'],
@@ -517,13 +703,28 @@ const DAYS = {
   17: {
     skill: 'Writing', title: 'Story time',
     intro: 'Hoje você vira escritor: transforme uma situação atual em uma narrativa.',
-    tiers: { basic: story(60), mid: story(100), adv: story(150) },
+    tiers: { starter: STORY_STARTER, basic: story(60), mid: story(100), adv: story(150) },
   },
 
   18: {
     skill: 'Reading', title: 'The day the internet stopped',
     intro: 'Leia um conto curto. Sublinhe as palavras novas e tente entender o contexto geral, mesmo sem saber todas as palavras.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'reading', title: 'No internet', text: 'Today there is no internet. Lucas has no messages. He is bored. He goes to the kitchen. His grandmother is there. They make a cake. It is a chocolate cake. Lucas is happy!' },
+          { t: 'tip', text: 'Palavras novas: today = hoje · bored = entediado · grandmother = avó · cake = bolo · happy = feliz.' },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'Is there internet today?', options: ['Yes', 'No', 'A little'], a: 1 },
+            { q: 'Who is in the kitchen?', options: ['His grandmother', 'His friend', 'His dog'], a: 0 },
+            { q: 'What do they make?', options: ['A pizza', 'A cake', 'Coffee'], a: 1 },
+          ],
+          open: ['Escreva 3 palavras novas do texto e o significado.'],
+        },
+      },
       basic: {
         blocks: [{ t: 'reading', title: 'No Wi-Fi', text: 'On Monday morning, the internet stopped. Lucas woke up and looked at his phone. No messages. No videos. No music. "What can I do now?" he asked. He went to the kitchen. His grandmother was there with a big book of recipes. "Let’s make a cake," she said. They made a chocolate cake together. Then Lucas went outside. His neighbours were in the street, talking and laughing. Some children were playing football. At six o’clock, the internet came back. Lucas looked at his phone, then he put it in his pocket. "Tomorrow," he said, "I want another day like this."' }],
         task: {
@@ -567,6 +768,27 @@ const DAYS = {
     skill: 'Grammar', title: 'Compare, imagine, connect',
     intro: 'Leia a explicação e responda ao quiz. A correção aparece na hora.',
     tiers: {
+      starter: {
+        blocks: [
+          { t: 'grammar', title: 'A / an e o plural', rows: [
+            ['a + som de consoante', 'a phone · a robot · a car'],
+            ['an + som de vogal', 'an app · an apple · an hour'],
+            ['Plural: + s', 'one phone → two phones · one car → three cars'],
+            ['Plurais diferentes', 'one person → two people · one child → two children'],
+          ] },
+        ],
+        task: {
+          kind: 'quiz',
+          questions: [
+            { q: 'I have ___ new phone.', options: ['a', 'an', 'two'], a: 0 },
+            { q: 'She uses ___ app to study.', options: ['a', 'an', 'two'], a: 1 },
+            { q: 'I have two ___.', options: ['cat', 'cats', 'a cat'], a: 1 },
+            { q: 'There are three ___ in the car.', options: ['person', 'people', 'a person'], a: 1 },
+            { q: 'It is ___ old computer.', options: ['a', 'an', 'two'], a: 1 },
+            { q: 'We have four ___.', options: ['robot', 'a robot', 'robots'], a: 2 },
+          ],
+        },
+      },
       basic: {
         blocks: [
           { t: 'grammar', title: 'Comparatives & superlatives', rows: [
@@ -656,15 +878,15 @@ const EXTRAS = [
     text: 'Imagine um reality show sobre idiomas: pessoas de vários países convivem sem poder usar a língua materna e quem aprender mais ganha um milhão de reais. Para entrar na casa, você precisa convencer a produção. Grave um áudio em inglês dizendo por que você merece a vaga: sua constância nos estudos, sua personalidade e sua vontade de aprender.' },
   { kind: 'audio', skill: 'Speaking', title: 'Would you ride a robotaxi?', maxSeconds: 150,
     text: 'Táxis sem motorista já circulam em algumas cidades do mundo. Grave um áudio em inglês: você entraria em um? Por quê? O que te deixaria seguro ou com medo?' },
-  { kind: 'text', skill: 'Writing', title: 'Review your favourite app', minWords: { basic: 40, mid: 70, adv: 120 },
+  { kind: 'text', skill: 'Writing', title: 'Review your favourite app', minWords: { starter: 20, basic: 40, mid: 70, adv: 120 },
     text: 'Escreva em inglês uma avaliação (review) de um aplicativo que você usa todos os dias: para que serve, o que tem de bom, o que poderia melhorar e quantas estrelas você daria.' },
   { kind: 'audio', skill: 'Speaking', title: 'Explain a viral trend', maxSeconds: 150,
     text: 'Escolha uma trend que viralizou nas redes e grave um áudio em inglês explicando para os seus avós o que é, como funciona e por que todo mundo está fazendo.' },
-  { kind: 'text', skill: 'Writing', title: 'Breaking news: flying cars arrive', minWords: { basic: 40, mid: 80, adv: 130 },
+  { kind: 'text', skill: 'Writing', title: 'Breaking news: flying cars arrive', minWords: { starter: 20, basic: 40, mid: 80, adv: 130 },
     text: 'Escreva em inglês uma notícia curta: "Os primeiros carros voadores chegaram à sua cidade". Conte o que aconteceu, onde, como as pessoas reagiram e o que muda no dia a dia.' },
   { kind: 'audio', skill: 'Speaking', title: 'My dream job in 2035', maxSeconds: 150,
     text: 'Muitas profissões novas vão existir em 2035. Grave um áudio em inglês sobre o trabalho dos seus sonhos daqui a 10 anos e como o inglês e a tecnologia fazem parte dele.' },
-  { kind: 'text', skill: 'Writing', title: 'AI in schools: helpful or harmful?', minWords: { basic: 40, mid: 80, adv: 140 },
+  { kind: 'text', skill: 'Writing', title: 'AI in schools: helpful or harmful?', minWords: { starter: 20, basic: 40, mid: 80, adv: 140 },
     text: 'Escreva em inglês a sua opinião: alunos deveriam usar IA (como o ChatGPT) para estudar e fazer trabalhos? Dê argumentos e um exemplo.' },
   { kind: 'audio', skill: 'Speaking', title: 'Healthy phone habits', maxSeconds: 150,
     text: 'Grave um áudio em inglês com 3 dicas para usar o celular de um jeito mais saudável (sono, foco, redes sociais) e conte qual delas você mais precisa.' },
@@ -678,6 +900,16 @@ function extraFor(missedDay) {
 
 /** Dias que têm atividade valendo ponto (o dia 1 é o teste de nivelamento). */
 const TASK_DAYS = [1, ...Object.keys(DAYS).map(Number)].sort((a, b) => a - b);
+
+/**
+ * Sala do Google Meet de cada conversa extra (Day 5 = 15/01, Day 9 = 19/01, Day 13 = 23/01).
+ * Fica só no servidor: o participante recebe o link apenas no próprio dia (em /me).
+ */
+const TALK_LINKS = {
+  5: 'https://meet.google.com/fqe-dayh-nws',
+  9: 'https://meet.google.com/cfe-wjeh-kon',
+  13: 'https://meet.google.com/sqe-frph-csx',
+};
 
 /** Junta as partes "all" e da faixa: blocos de "all" primeiro, tarefa da faixa (ou de "all"). */
 function tierContent(day, tier) {
@@ -775,5 +1007,5 @@ function checkSubmission(task, body, tier) {
 }
 
 module.exports = {
-  TIERS, TIER_LABELS, tierOf, DAYS, EXTRAS, TASK_DAYS, extraFor, tierContent, publicDay, publicTask, checkSubmission, words,
+  TIERS, TIER_LABELS, tierOf, DAYS, EXTRAS, TASK_DAYS, TALK_LINKS, extraFor, tierContent, publicDay, publicTask, checkSubmission, words,
 };

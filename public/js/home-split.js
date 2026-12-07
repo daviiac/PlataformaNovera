@@ -206,12 +206,12 @@
 
     const badges = el('div', 'split-badges');
     const fresh = el('span', 'split-new');
-    fresh.append(el('span', 'split-new-ping'), 'Novidade chegando');
+    fresh.append(el('span', 'split-new-ping'), 'Desafio de inglês · 100% online');
     badges.append(fresh, el('span', 'ev-urgent', '⚡ Vagas limitadas'));
 
     const lead = el('p', 'split-lead');
-    lead.append(el('strong', null, 'Adquira seu passaporte'), ' para o evento mais esperado: ',
-      el('span', 'split-gold', '21 dias de imersão no inglês'), '.');
+    lead.append('Um desafio de ', el('strong', null, 'aulas de inglês'), ' da Novera: ',
+      el('span', 'split-gold', '21 dias'), ' praticando, conversando ao vivo e valendo prêmios.');
 
     const wrap = el('div', 'ev-count-wrap');
     const label = el('span', 'ev-count-label', `Começa em ${formatDay(event.eventDate)}`);
@@ -221,11 +221,30 @@
       onDone: () => { label.textContent = '🔥 O desafio já começou!'; count.hidden = true; },
     });
 
+    // preço: aluno Novera não paga; quem não é aluno garante a vaga por R$ 49,90
+    const plan = (cls, who, value, lead) => {
+      const box = el('div', `ev-plan ${cls}`);
+      const big = el('strong', 'ev-plan-price');
+      if (typeof value === 'string') big.textContent = value;
+      else big.append(el('small', null, 'R$'), value[0], el('small', null, value[1]));
+      box.append(el('span', 'ev-plan-who', who));
+      if (lead) box.appendChild(el('span', 'ev-plan-lead', lead));
+      box.appendChild(big);
+      return box;
+    };
+    const price = el('div', 'ev-offer ev-offer-mini');
+    const plans = el('div', 'ev-offer-plans');
+    const or = el('span', 'ev-plan-or', 'ou');
+    or.setAttribute('aria-hidden', 'true');
+    plans.append(plan('ev-plan-free', '💜 Já é aluno Novera?', 'GRÁTIS', 'Seu passaporte é'), or,
+      plan('ev-plan-paid', 'Ainda não é aluno?', ['49', ',90'], 'Participe por apenas'));
+    price.appendChild(plans);
+
     const cta = el('span', 'split-cta split-cta-event');
     cta.append('🎟️ Garantir meu passaporte ', el('span', 'arrow', '→'));
     const hurry = el('span', 'ev-hurry', '🔥 Corre! As vagas são limitadas.');
 
-    inner.append(badges, bigTitle('h2'), lead, wrap, cta, hurry);
+    inner.append(badges, bigTitle('h2'), lead, price, wrap, cta, hurry);
 
     const paper = el('span', 'split-paper');
     paper.setAttribute('aria-hidden', 'true');

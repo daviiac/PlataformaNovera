@@ -309,30 +309,53 @@ test('Garantir meu passaporte abre o calendário do desafio, no site e no ambien
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /Tela de teste/);
 });
 
-test('calendário: nivelamento no dia 1, vídeo no domingo antes, regras nos outros dias e resultado em 05/02', () => {
+test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regras nos outros dias e resultado em 05/02', () => {
   assert.deepEqual(cal.dayPlan(1).map((i) => i.type), ['placement']);
-  for (const n of [2, 3, 4, 5, 8, 9, 10, 11, 12, 15, 16, 17, 19, 20]) {
+  for (const n of [2, 3, 4, 8, 10, 11, 12, 15, 16, 19, 20]) {
     assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link'], `dia ${n}: atividade do dia`);
   }
-  for (const n of [14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: atividade + surpresa`);
-  assert.deepEqual(cal.dayPlan(7).map((i) => i.type), ['surprise'], 'dia 7: só a surpresa');
-  for (const n of [6, 13]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['meet'], `dia ${n}: encontro`);
-  // encontros e surpresas: só o nome, sem link
+  for (const n of [7, 14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: atividade + surpresa`);
+  // 15/01, 19/01 e 27/01: atividade + conversa extra; 23/01 (dia 13): encontro + conversa extra
+  for (const n of [5, 9, 17]) {
+    assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'talk'], `dia ${n}: atividade + conversa extra`);
+    assert.equal(cal.dayPlan(n)[1].label, '🗣️ Conversa extra');
+  }
+  assert.deepEqual(cal.dayPlan(6).map((i) => i.type), ['meet'], 'dia 6: encontro');
+  assert.deepEqual(cal.dayPlan(13).map((i) => i.type), ['meet', 'talk'], 'dia 13: encontro + conversa extra');
+  // salas do Meet das conversas extras (15/01, 19/01 e 23/01): só no servidor, nunca no calendário público
+  const { TALK_LINKS } = require('../src/challenge-content');
+  assert.deepEqual(TALK_LINKS, {
+    5: 'https://meet.google.com/fqe-dayh-nws', 9: 'https://meet.google.com/cfe-wjeh-kon', 13: 'https://meet.google.com/sqe-frph-csx',
+  });
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
-  assert.match(calJs, /item\.type === 'meet' \|\| item\.type === 'surprise'\) \{ chips\.appendChild\(el\('span'/);
+  assert.ok(!calJs.includes('meet.google.com'), 'link do Meet não fica no JS público');
+  for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !i.url));
+  // encontro, surpresa e conversa extra: travados antes do dia, abertos só no dia, encerrados depois
+  assert.equal(cal.sideState(7, 6), 'locked');
+  assert.equal(cal.sideState(7, 7), 'today');
+  assert.equal(cal.sideState(7, 8), 'closed');
+  assert.equal(cal.sideState(7, undefined), 'locked', 'sem entrar no evento, tudo travado');
+  assert.equal(cal.sideState(1, -3), 'locked', 'antes do evento começar');
+  assert.match(calJs, /if \(item\.type === 'talk' && me\.talkUrl\) \{ window\.open\(me\.talkUrl/);
+  // layout: nada passa da tela no celular e no tablet
+  const baseCss = fs.readFileSync(path.join(ROOT, 'public/css/styles.css'), 'utf8');
+  assert.match(baseCss, /@media \(max-width: 1024px\) \{\s*\.topbar-inner \{ flex-wrap: wrap;[^}]*\}\s*\.nav \{ order: 3; flex: 1 0 100%; flex-wrap: wrap;/, 'tablet: menu da equipe em linha própria');
+  assert.match(baseCss, /\.btn \{ white-space: normal; text-align: center; max-width: 100%; \}/, 'celular: botão longo quebra a linha');
+  const evCss = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
+  assert.match(evCss, /\.ev-nav > \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/, 'só o "Voltar" do topo vai para a direita');
+  assert.doesNotMatch(evCss, /\n  \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/);
   // o calendário e o servidor concordam sobre quais dias têm atividade
   assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');
   // nada do aplicativo GymRats
   for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !/gymrats/i.test(i.label)));
 
-  // semana começa no domingo (Sunday): 11/01/2027 é segunda; o domingo 10/01 traz o vídeo
+  // semana começa no domingo (Sunday): 11/01/2027 é segunda; o domingo 10/01 fica vazio
+  // (o vídeo de boas-vindas não é um dia da semana: fica no botão "Iniciar o evento")
   const cells = cal.calendarCells('2027-01-11');
   assert.equal(cells.length % 7, 0);
-  assert.equal(cells[0].welcome, true);
-  assert.equal(cells[0].date, '2027-01-10');
-  assert.equal(cells[0].weekday, 'Sunday');
-  assert.deepEqual(cells[0].plan.map((i) => i.type), ['video']);
+  assert.equal(cells[0].blank, true);
+  assert.ok(cells.every((c) => !c.welcome && !(c.plan || []).some((i) => i.type === 'video')));
   assert.equal(cells[1].n, 1);
   assert.equal(cells[1].weekday, 'Monday');
   assert.equal(cells.filter((c) => c.n).length, 21);
@@ -340,7 +363,80 @@ test('calendário: nivelamento no dia 1, vídeo no domingo antes, regras nos out
   const result = cells.find((c) => c.result);
   assert.equal(result.date, '2027-02-05');
   assert.equal(result.weekday, 'Friday');
-  assert.equal(cells.filter((c) => !c.blank).length, 23, 'vídeo + 21 dias + resultado');
+  assert.equal(cells.filter((c) => !c.blank).length, 22, '21 dias + resultado');
+  const calPage = fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8');
+  assert.ok(calPage.indexOf('id="cal-start"') > -1 && calPage.indexOf('id="cal-start"') < calPage.indexOf('id="cal-grid"'), '"Iniciar o evento" acima do calendário');
+  assert.match(calPage, /Iniciar o evento/);
+  // ranking ao vivo à direita do calendário e pontuação em destaque
+  assert.ok(calPage.indexOf('id="cal-grid"') < calPage.indexOf('id="cal-rank-list"'));
+  assert.match(calPage, /id="cal-score"/);
+  const css = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
+  assert.match(css, /grid-template-areas: "side main rank"/);
+  // teste de nivelamento com cor própria, também no modo equipe (is-now)
+  assert.match(css, /\.ev-chip-placement, \.ev-chip\.ev-chip-placement\.is-now \{[^}]*--chip-line: #ff9a4d/);
+});
+
+test('cadastro do evento: "Já sou aluno" em destaque, texto curto e WhatsApp depois da inscrição', () => {
+  const calPage = fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8');
+  assert.match(calPage, /Crie seu acesso ao Desafio dos 21 dias\. É rapidinho!<\/p>/);
+  assert.doesNotMatch(calPage, /só nome e senha\./);
+  assert.doesNotMatch(calPage, /Já tenho cadastro/);
+  assert.match(calPage, /class="ev-auth-tab-student" id="cal-auth-tab-old"[^>]*>⭐ Já sou aluno</);
+  assert.ok(calPage.indexOf('id="cal-auth-tab-old"') < calPage.indexOf('id="cal-auth-tab-new"'), '"Já sou aluno" vem primeiro');
+  assert.match(calPage, /mesmo usuário \(ou e-mail\) e senha da plataforma/);
+  // mensagem pronta sem emoji: a página do WhatsApp mostra qualquer emoji como "�"
+  assert.equal(cal.WHATSAPP_URL, `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte!')}`);
+  assert.ok(!/%F0|%E2%9C|%EF%B8/i.test(cal.WHATSAPP_URL), 'nenhum emoji na mensagem');
+  // só a inscrição nova vai para o WhatsApp, depois de uma contagem de 5 a 1 na tela de espera
+  const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
+  assert.match(calJs, /if \(registered\) countdownToWhatsApp\(5\);/);
+  assert.match(calJs, /clearInterval\(timer\);\s*box\.hidden = true;\s*window\.location\.href = WHATSAPP_URL;/);
+  assert.match(calPage, /id="cal-wait-go"[^>]*hidden>[\s\S]*Você vai ser direcionado para o <strong>WhatsApp<\/strong> em <strong id="cal-wait-go-sec">5<\/strong>/);
+});
+
+test('página do evento: prêmios em pódio e preço (aluno Novera grátis, R$ 49,90 para quem não é aluno)', async () => {
+  const page = (await client()('GET', '/desafio')).data;
+  assert.match(page, /id="premios"/);
+  for (const t of ['100 <small>reais</small>', '1 mês de curso gratuito', 'Mentoria com a Ana Raissa', 'como aprender qualquer idioma com métodos descomplicados',
+    '50 <small>reais</small>', '15% de desconto', '10% de desconto', 'até <strong>100 reais</strong>']) {
+    assert.ok(page.includes(t), `prêmio "${t}"`);
+  }
+  assert.ok(!page.includes('Mentoria com o Davi'), 'o 2º lugar leva a mentoria de viagem');
+  const second = page.slice(page.indexOf('ev-prize-2'), page.indexOf('ev-prize-3'));
+  assert.ok(second.includes('Mentoria de viagem com o Davi'), '2º lugar: mentoria de viagem');
+  assert.ok(page.indexOf('ev-prize-1') < page.indexOf('ev-prize-2') && page.indexOf('ev-prize-2') < page.indexOf('ev-prize-3'));
+  // oferta: dois valores grandes e o botão dentro do bloco (topo e final)
+  const offers = page.split('class="ev-offer"').slice(1);
+  assert.equal(offers.length, 2);
+  for (const [i, id] of [[0, 'ev-apply-hero'], [1, 'ev-apply-final']]) {
+    const o = offers[i].slice(0, offers[i].indexOf('ev-offer-note'));
+    assert.match(o, /💜 Já é aluno Novera\?<\/span>\s*<span class="ev-plan-lead">Seu passaporte é<\/span>\s*<strong class="ev-plan-price">GRÁTIS<\/strong>\s*<\/div>\s*<span class="ev-plan-or" aria-hidden="true">ou<\/span>/);
+    assert.match(o, /Ainda não é aluno\?<\/span>\s*<span class="ev-plan-lead">Participe por apenas<\/span>\s*<strong class="ev-plan-price"><small>R\$<\/small>49<small>,90<\/small><\/strong>/);
+    assert.ok(o.indexOf('ev-offer-plans') < o.indexOf(`id="${id}"`), 'botão separado, abaixo dos valores');
+    assert.ok(o.includes(`id="${id}"`), `${id} dentro da oferta`);
+  }
+  assert.ok(!page.includes('ev-price'), 'o bloco antigo de preço saiu');
+  // o "Dia X de 21" só aparece no calendário, depois de entrar no evento
+  assert.ok(!page.includes('ev-progress'), 'sem barra de dias na página do evento');
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /ev-progress|is-today|is-past/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /id="cal-progress" hidden/);
+  const homeJs = fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8');
+  assert.match(homeJs, /'ev-offer ev-offer-mini'/, 'a oferta também aparece na tela inicial');
+  assert.match(homeJs, /'💜 Já é aluno Novera\?', 'GRÁTIS', 'Seu passaporte é'/);
+  // topo explica que é um desafio de aulas de inglês
+  assert.match(page, /Um desafio de <strong>aulas de inglês<\/strong>/);
+  assert.equal((page.match(/<li><span class="ev-hero-fact-icon"/g) || []).length, 3, 'três destaques no topo');
+  assert.ok(!page.includes('Novidade chegando'), 'selo antigo saiu');
+  // na tela de espera dá para sair e refazer o cadastro
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /id="cal-wait-other">Não é você\? Fazer outra inscrição</);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8'), /'cal-wait-other'\)\.addEventListener\('click', async \(\) => \{\s*await Novera\.api\('\/api\/event\/p\/logout'/);
+  // ícone da Novera na aba do navegador, em todas as páginas
+  for (const dir of ['public', 'views']) {
+    for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.html'))) {
+      assert.match(fs.readFileSync(path.join(ROOT, dir, f), 'utf8'), /<link rel="icon" type="image\/png" sizes="32x32" href="\/img\/favicon-32\.png">/, `${dir}/${f}`);
+    }
+  }
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/img/favicon-32.png')));
 });
 
 test('teste de nivelamento: 21 perguntas, sobe quando acerta, desce quando erra e só vale se terminar', () => {

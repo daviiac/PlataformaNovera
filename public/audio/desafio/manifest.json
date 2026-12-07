@@ -1,4 +1,10 @@
 {
+ "bbe8c16c0af786f9": {
+  "src": "/audio/desafio/bbe8c16c0af786f9.mp3",
+  "voice": "bm_george",
+  "accent": "uk",
+  "gender": "m"
+ },
  "6d680dab7511d346": {
   "src": "/audio/desafio/6d680dab7511d346.mp3",
   "voice": "am_michael",
@@ -15,6 +21,36 @@
   "src": "/audio/desafio/1dbed370f8648d4e.mp3",
   "voice": "am_michael",
   "accent": "us",
+  "gender": "m"
+ },
+ "bd973ebabc28f9ca": {
+  "src": "/audio/desafio/bd973ebabc28f9ca.mp3",
+  "voice": "bf_emma",
+  "accent": "uk",
+  "gender": "f"
+ },
+ "b4c5cc6b28e0c21f": {
+  "src": "/audio/desafio/b4c5cc6b28e0c21f.mp3",
+  "voice": "am_michael",
+  "accent": "us",
+  "gender": "m"
+ },
+ "08bb4f53d12d97a0": {
+  "src": "/audio/desafio/08bb4f53d12d97a0.mp3",
+  "voice": "bm_fable",
+  "accent": "uk",
+  "gender": "m"
+ },
+ "78e2af671eafe508": {
+  "src": "/audio/desafio/78e2af671eafe508.mp3",
+  "voice": "af_heart",
+  "accent": "us",
+  "gender": "f"
+ },
+ "0a1ca1f056074a9e": {
+  "src": "/audio/desafio/0a1ca1f056074a9e.mp3",
+  "voice": "bm_george",
+  "accent": "uk",
   "gender": "m"
  },
  "666d3aebb056faaa": {
@@ -47,6 +83,12 @@
   "accent": "us",
   "gender": "m"
  },
+ "e41c5fe10903e314": {
+  "src": "/audio/desafio/e41c5fe10903e314.mp3",
+  "voice": "bm_fable",
+  "accent": "uk",
+  "gender": "m"
+ },
  "79c156d5e9b436fe": {
   "src": "/audio/desafio/79c156d5e9b436fe.mp3",
   "voice": "af_bella",
@@ -64,6 +106,78 @@
   "voice": "af_bella",
   "accent": "us",
   "gender": "f"
+ },
+ "026f0115a3627b23": {
+  "src": "/audio/desafio/026f0115a3627b23.mp3",
+  "voice": "bm_fable",
+  "accent": "uk",
+  "gender": "m"
+ },
+ "91d7ae919faeb099": {
+  "src": "/audio/desafio/91d7ae919faeb099.mp3",
+  "voice": "af_bella",
+  "accent": "us",
+  "gender": "f"
+ },
+ "2bcaffee9606f3bb": {
+  "src": "/audio/desafio/2bcaffee9606f3bb.mp3",
+  "voice": "bm_george",
+  "accent": "uk",
+  "gender": "m"
+ },
+ "d218ae3749986c23": {
+  "src": "/audio/desafio/d218ae3749986c23.mp3",
+  "voice": "af_bella",
+  "accent": "us",
+  "gender": "f"
+ },
+ "f950db8e2ea843d2": {
+  "src": "/audio/desafio/f950db8e2ea843d2.mp3",
+  "voice": "bf_emma",
+  "accent": "uk",
+  "gender": "f"
+ },
+ "cb18c470420950e5": {
+  "src": "/audio/desafio/cb18c470420950e5.mp3",
+  "voice": "am_michael",
+  "accent": "us",
+  "gender": "m"
+ },
+ "bdeb018959e754bd": {
+  "src": "/audio/desafio/bdeb018959e754bd.mp3",
+  "voice": "bm_fable",
+  "accent": "uk",
+  "gender": "m"
+ },
+ "cb27c6d91bcf891d": {
+  "src": "/audio/desafio/cb27c6d91bcf891d.mp3",
+  "voice": "bf_emma",
+  "accent": "uk",
+  "gender": "f"
+ },
+ "6e6f45b347642314": {
+  "src": "/audio/desafio/6e6f45b347642314.mp3",
+  "voice": "am_michael",
+  "accent": "us",
+  "gender": "m"
+ },
+ "852f8ba796a2a7b5": {
+  "src": "/audio/desafio/852f8ba796a2a7b5.mp3",
+  "voice": "bm_fable",
+  "accent": "uk",
+  "gender": "m"
+ },
+ "428e01459d843e82": {
+  "src": "/audio/desafio/428e01459d843e82.mp3",
+  "voice": "af_heart",
+  "accent": "us",
+  "gender": "f"
+ },
+ "441784b25b441e56": {
+  "src": "/audio/desafio/441784b25b441e56.mp3",
+  "voice": "bm_george",
+  "accent": "uk",
+  "gender": "m"
  },
  "4e348197df5dfeb2": {
   "src": "/audio/desafio/4e348197df5dfeb2.mp3",
@@ -160,6 +274,12 @@
   "voice": "am_michael",
   "accent": "us",
   "gender": "m"
+ },
+ "542f487e61cabb3c": {
+  "src": "/audio/desafio/542f487e61cabb3c.mp3",
+  "voice": "bf_emma",
+  "accent": "uk",
+  "gender": "f"
  },
  "d7a624c36bcc5acc": {
   "src": "/audio/desafio/d7a624c36bcc5acc.mp3",

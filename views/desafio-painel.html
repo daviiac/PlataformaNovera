@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Novera · Painel do Desafio dos 21 dias</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
@@ -25,6 +28,15 @@
     <p class="ev-panel-lgpd">🔒 Dados pessoais protegidos (LGPD): use estas informações só para acompanhar e avaliar o desafio. Não copie, exporte nem compartilhe fora da equipe.</p>
 
     <section class="ev-panel-stats" id="pn-stats" aria-label="Resumo"></section>
+
+    <section class="ev-panel-box ev-panel-approve" id="pn-approve" hidden>
+      <div class="ev-panel-box-head">
+        <h2>🔐 Liberar acessos <span class="ev-panel-badge" id="pn-approve-count">0</span></h2>
+        <span class="ev-panel-muted">Quem não é aluno se inscreveu e falou com você no WhatsApp. Confirmou o pagamento? Libere aqui.</span>
+      </div>
+      <ul class="ev-panel-approve-list" id="pn-approve-list"></ul>
+      <p class="ev-panel-empty" id="pn-approve-empty" hidden>🎉 Ninguém aguardando liberação.</p>
+    </section>
 
     <section class="ev-panel-box">
       <h2>👥 Inscritos e progresso</h2>

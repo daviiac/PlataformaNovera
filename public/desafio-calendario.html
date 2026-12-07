@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Novera · Calendário do Desafio dos 21 dias</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap">
@@ -33,6 +36,10 @@
         <span class="ev-me-points">⭐ <strong id="cal-me-points">0</strong> pontos</span>
         <span class="ev-me-today" id="cal-me-today"></span>
       </div>
+      <div class="ev-progress ev-cal-progress" id="cal-progress" hidden>
+        <div class="ev-progress-head"><strong id="cal-progress-day"></strong><span id="cal-progress-left"></span></div>
+        <div class="ev-progress-bar"><span id="cal-progress-fill"></span></div>
+      </div>
       <div class="ev-me ev-staff" id="cal-staff" hidden>
         <span>👀 <strong>Modo equipe</strong> · <span id="cal-staff-name"></span>: todos os dias e extras abertos para conferir. Nada é salvo.</span>
         <a class="ev-staff-link" href="/desafio-painel">Painel do evento →</a>
@@ -47,10 +54,11 @@
         <div class="ev-cal-card">
           <strong class="ev-cal-card-title">Legenda e pontos</strong>
           <ul class="ev-cal-legend">
+            <li class="ev-chip ev-chip-placement"><span>📝 Teste de nivelamento</span><em>1 ponto</em></li>
             <li class="ev-chip ev-chip-link"><span>▶ Atividade do dia</span><em>1 ponto</em></li>
             <li class="ev-chip ev-chip-late"><span>⏰ Atividade extra</span><em>0,5 ponto</em></li>
             <li class="ev-chip ev-chip-surprise"><span>😮 Atividade surpresa</span></li>
-            <li class="ev-chip ev-chip-meet"><span>🗣️ Encontro de conversação</span></li>
+            <li class="ev-chip ev-chip-meet"><span>🗣️ Encontro de conversação · Conversa extra</span></li>
           </ul>
           <ul class="ev-cal-rule">
             <li><span aria-hidden="true">📝</span><span>O teste de nivelamento já está liberado.</span></li>
@@ -76,6 +84,11 @@
       </aside>
 
       <section class="ev-cal-main" aria-labelledby="cal-title">
+        <button class="ev-cal-start" type="button" id="cal-start">
+          <span class="ev-cal-start-icon" aria-hidden="true">🎬</span>
+          <span class="ev-cal-start-text"><strong>Iniciar o evento</strong><span>Assista ao vídeo de boas-vindas e entenda como funciona o desafio.</span></span>
+          <span class="ev-cal-start-go" aria-hidden="true">▶</span>
+        </button>
         <h2 class="ev-cal-title" id="cal-title">January</h2>
         <div class="ev-cal-week" aria-hidden="true">
           <span>Sunday</span><span>Monday</span><span>Tuesday</span><span>Wednesday</span><span>Thursday</span><span>Friday</span><span>Saturday</span>
@@ -83,6 +96,19 @@
         <ol class="ev-cal-grid" id="cal-grid"></ol>
         <p class="ev-cal-note" id="cal-note" role="status"></p>
       </section>
+
+      <aside class="ev-cal-rank" aria-labelledby="cal-rank-title">
+        <div class="ev-cal-score" id="cal-score" hidden>
+          <span class="ev-cal-score-label">⭐ Sua pontuação</span>
+          <strong class="ev-cal-score-num"><span id="cal-score-points">0</span> <small>pontos</small></strong>
+          <span class="ev-cal-score-pos" id="cal-score-pos"></span>
+        </div>
+        <div class="ev-cal-card ev-cal-rank-card">
+          <strong class="ev-cal-card-title" id="cal-rank-title">🏆 Ranking ao vivo <span class="ev-live-dot" aria-hidden="true"></span></strong>
+          <ol class="ev-cal-rank-list" id="cal-rank-list"></ol>
+          <p class="ev-cal-rank-foot" id="cal-rank-foot">O ranking atualiza sozinho. Bora subir! 🚀</p>
+        </div>
+      </aside>
     </div>
   </main>
 
@@ -100,15 +126,16 @@
     <div class="ev-auth-head">
       <span class="ev-auth-ticket" aria-hidden="true">🎟️</span>
       <h2 id="cal-auth-title">Garanta seu passaporte</h2>
-      <p>Crie seu acesso ao Desafio dos 21 dias. É rapidinho: só nome e senha.</p>
+      <p>Crie seu acesso ao Desafio dos 21 dias. É rapidinho!</p>
     </div>
     <div class="ev-auth-tabs" role="tablist">
+      <button type="button" role="tab" class="ev-auth-tab-student" id="cal-auth-tab-old" aria-selected="false">⭐ Já sou aluno</button>
       <button type="button" role="tab" class="is-on" id="cal-auth-tab-new" aria-selected="true">Quero me inscrever</button>
-      <button type="button" role="tab" id="cal-auth-tab-old" aria-selected="false">Já tenho cadastro</button>
     </div>
+    <p class="ev-auth-hint ev-auth-old">Aluno da Novera? Entre com o <strong>mesmo usuário (ou e-mail) e senha da plataforma</strong>. Já se inscreveu no desafio? Use o nome e a senha que você criou.</p>
     <form class="ev-auth-form" id="cal-auth-form" novalidate>
-      <label>Seu nome
-        <input type="text" id="cal-auth-name" autocomplete="name" maxlength="60" required placeholder="Ex.: Maria Souza">
+      <label><span id="cal-auth-name-label">Seu nome</span>
+        <input type="text" id="cal-auth-name" autocomplete="name" maxlength="120" required placeholder="Ex.: Maria Souza">
       </label>
       <label>Senha
         <input type="password" id="cal-auth-pass" autocomplete="new-password" maxlength="128" required>
@@ -125,6 +152,29 @@
       <button class="ev-btn ev-btn-glow ev-auth-submit" type="submit" id="cal-auth-submit">🎟️ Garantir meu passaporte</button>
       <p class="ev-auth-staff" id="cal-auth-staff" hidden>Você entrou como equipe da Novera. <a href="/desafio-painel">Abrir o painel do evento →</a></p>
     </form>
+  </dialog>
+
+  <!-- Inscrição de quem não é aluno: espera a equipe confirmar o pagamento e liberar o acesso -->
+  <dialog class="ev-cal-dialog ev-wait" id="cal-wait" aria-labelledby="cal-wait-title">
+    <span class="ev-wait-icon" aria-hidden="true">⏳</span>
+    <h2 id="cal-wait-title">Aguardando confirmação</h2>
+    <p class="ev-wait-text">Recebemos a sua inscrição<span id="cal-wait-name"></span>! A <strong>equipe Novera</strong> vai confirmar o seu pagamento pelo WhatsApp e liberar o seu acesso aqui no evento.</p>
+    <!-- logo depois da inscrição: contagem de 5 a 1 e segue para o WhatsApp -->
+    <div class="ev-wait-go" id="cal-wait-go" role="status" aria-live="polite" hidden>
+      <span class="ev-wait-go-num" id="cal-wait-go-num">5</span>
+      <p>Você vai ser direcionado para o <strong>WhatsApp</strong> em <strong id="cal-wait-go-sec">5</strong>…</p>
+    </div>
+    <ol class="ev-wait-steps">
+      <li class="is-done">✅ Inscrição feita</li>
+      <li class="is-now">💬 Confirmação pelo WhatsApp</li>
+      <li>🎟️ Acesso liberado</li>
+    </ol>
+    <div class="ev-wait-actions">
+      <a class="ev-btn ev-btn-glow ev-wait-zap" id="cal-wait-zap" href="#" target="_blank" rel="noopener">💬 Falar com a Novera no WhatsApp</a>
+      <a class="ev-back ev-wait-back" href="/desafio">← Voltar ao início do evento</a>
+    </div>
+    <p class="ev-wait-hint">Assim que o acesso for liberado, esta tela abre o seu calendário sozinha.</p>
+    <button class="ev-wait-other" type="button" id="cal-wait-other">Não é você? Fazer outra inscrição</button>
   </dialog>
 
   <!-- Atividade do dia / atividade extra -->

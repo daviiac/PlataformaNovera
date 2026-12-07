@@ -1,7 +1,9 @@
 /* Calendário do Desafio dos 21 dias (tela de teste aberta por "Garantir meu passaporte").
-   Domingo antes do início: vídeo de boas-vindas (o administrador envia por aqui).
+   Botão "Iniciar o evento" (acima do calendário): vídeo de boas-vindas (o administrador envia por aqui).
    Dia 1: teste de nivelamento, liberado desde o cadastro. Outros dias com atividade: abrem só no próprio dia (o servidor decide).
-   Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade surpresa (só o nome).
+   Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade + atividade surpresa (só o nome).
+   Dias 5, 9, 13 e 17: conversa extra. Encontros, surpresas e conversas ficam travados fora do próprio dia;
+   a sala do Meet da conversa extra vem do servidor só no dia (me.talkUrl).
    Dia que passou sem entrega: recupera com uma atividade extra (0,5 ponto).
    05/02 (25 dias depois do início): resultado do desafio. */
 (function (root) {
@@ -11,36 +13,37 @@
   const TOTAL = 21;
   const MEET_DAYS = [6, 13];
   const SURPRISE_DAYS = [7, 14, 18];
-  const TASK_DAYS = [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
+  const TALK_DAYS = [5, 9, 13, 17]; // conversa extra, além do que o dia já tem (15/01, 19/01, 23/01 e 27/01)
+  const TASK_DAYS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
+  /** Depois da inscrição: WhatsApp da Novera com a mensagem pronta para garantir o passaporte. */
+  // api.whatsapp.com (e não wa.me): no redirecionamento do wa.me o emoji chegava quebrado (�)
+  const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte!')}`;
+  // sem emoji: a página do WhatsApp mostra qualquer emoji da mensagem pronta como "�"
   const WEEKDAYS_EN = S.WEEKDAYS; // em inglês, por extenso
 
   /** O que acontece no dia n (1 a 21) do desafio. Encontros e surpresas são só o nome (sem link). */
   function dayPlan(n) {
     if (n === 1) return [{ type: 'placement', label: '📝 Teste de nivelamento' }];
-    if (MEET_DAYS.includes(n)) return [{ type: 'meet', label: '🗣️ Encontro de conversação' }];
     const items = [];
-    if (TASK_DAYS.includes(n)) items.push({ type: 'link', label: '▶ Atividade' });
+    if (MEET_DAYS.includes(n)) items.push({ type: 'meet', label: '🗣️ Encontro de conversação' });
+    else if (TASK_DAYS.includes(n)) items.push({ type: 'link', label: '▶ Atividade' });
     if (SURPRISE_DAYS.includes(n)) items.push({ type: 'surprise', label: '😮 Atividade surpresa' });
+    if (TALK_DAYS.includes(n)) items.push({ type: 'talk', label: '🗣️ Conversa extra' });
     return items;
   }
 
   /**
    * Células do calendário (semana começando no domingo, dias da semana em inglês):
-   * o domingo antes do início traz o vídeo de boas-vindas, depois os 21 dias e, 25 dias depois do início,
-   * o card do resultado. As outras casas ficam vazias.
+   * os 21 dias e, 25 dias depois do início, o card do resultado. As outras casas ficam vazias
+   * (o vídeo de boas-vindas fica no botão "Iniciar o evento", acima do calendário).
    */
   function calendarCells(start) {
     const cells = [];
     const lead = S.weekdayIndex(start);
     const resultDate = S.addDays(start, RESULT_OFFSET);
     const info = (date) => ({ date, weekday: WEEKDAYS_EN[S.weekdayIndex(date)] });
-    for (let i = lead; i > 0; i -= 1) {
-      const date = S.addDays(start, -i);
-      cells.push(i === 1 && S.weekdayIndex(date) === 0
-        ? { ...info(date), welcome: true, plan: [{ type: 'video', label: '🎬 Assistir vídeo' }] }
-        : { blank: true });
-    }
+    for (let i = lead; i > 0; i -= 1) cells.push({ blank: true });
     for (let i = 0; i < TOTAL; i += 1) cells.push({ ...info(S.addDays(start, i)), n: i + 1, plan: dayPlan(i + 1) });
     for (let i = TOTAL; i <= RESULT_OFFSET; i += 1) {
       const date = S.addDays(start, i);
@@ -62,7 +65,17 @@
     }
   }
 
-  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, dayPlan, calendarCells, chipState };
+  /**
+   * Encontro, surpresa e conversa extra só valem no próprio dia: antes ficam travados, depois encerrados.
+   * Sem dia de hoje (não entrou no evento) tudo fica travado.
+   */
+  function sideState(n, today) {
+    if (!Number.isInteger(today)) return 'locked';
+    if (n === today) return 'today';
+    return n > today ? 'locked' : 'closed';
+  }
+
+  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TALK_DAYS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, WHATSAPP_URL, dayPlan, calendarCells, chipState, sideState };
   if (typeof module !== 'undefined' && module.exports) { module.exports = logic; return; }
 
   // ---------------------------------------------------------------- navegador
@@ -113,23 +126,13 @@
     const dayCells = [];
     const taskChips = new Map(); // dia → botão da atividade
     const cellOf = new Map();
+    const sideChips = []; // encontro, surpresa e conversa extra: abrem só no próprio dia
     calendarCells(start).forEach((cell, idx) => {
       const li = el('li', cell.blank ? 'ev-cal-day is-blank' : 'ev-cal-day');
       li.style.setProperty('--i', idx);
       if (cell.blank) { li.setAttribute('aria-hidden', 'true'); grid.appendChild(li); return; }
       if (cell.n === 1) li.classList.add('is-first');
       if (cell.n === TOTAL) li.classList.add('is-last');
-      if (cell.welcome) {
-        // domingo antes do início: sem número nem data, só o botão do vídeo de boas-vindas
-        li.classList.add('is-welcome');
-        const b = el('button', 'ev-chip ev-chip-video ev-cal-welcome', cell.plan[0].label);
-        b.type = 'button';
-        b.addEventListener('click', openVideo);
-        li.appendChild(b);
-        grid.appendChild(li);
-        dayCells.push(li);
-        return;
-      }
       const [, m, d] = cell.date.split('-');
       const head = el('div', 'ev-cal-day-head');
       const tag = cell.n ? `Day ${cell.n}` : 'Resultado';
@@ -147,8 +150,15 @@
       }
       const chips = el('div', 'ev-cal-chips');
       cell.plan.forEach((item) => {
-        // encontros e surpresas: só o nome, sem link
-        if (item.type === 'meet' || item.type === 'surprise') { chips.appendChild(el('span', `ev-chip ev-chip-${item.type} is-label`, item.label)); return; }
+        // encontro, surpresa e conversa extra: travados fora do próprio dia (ver paint e onSide)
+        if (item.type === 'meet' || item.type === 'surprise' || item.type === 'talk') {
+          const s = el('button', `ev-chip ev-chip-${item.type}`, item.label);
+          s.type = 'button';
+          s.addEventListener('click', () => onSide(item, cell));
+          sideChips.push({ b: s, item, n: cell.n });
+          chips.appendChild(s);
+          return;
+        }
         const b = el('button', `ev-chip ev-chip-${item.type === 'placement' ? 'placement' : item.type}`, item.label);
         b.type = 'button';
         b.addEventListener('click', () => onChip(item.type, cell));
@@ -162,7 +172,6 @@
     });
 
     function onChip(type, cell) {
-      if (type === 'video') { openVideo(); return; }
       if (staffMode) {
         if (type === 'placement') NoveraLevelTest.open({ onDone: (r) => say(`👀 Modo equipe: o teste deu ${r.code}. Nada foi salvo.`) });
         else NoveraActivity.open({ mode: 'daily', day: cell.n, dateLabel: ddmm(cell.date), preview: true });
@@ -183,6 +192,26 @@
       NoveraActivity.open({ mode: 'daily', day: cell.n, dateLabel: ddmm(cell.date), me, onChange: refresh });
     }
 
+    // nome de cada selo nas mensagens
+    const SIDE_NAME = { meet: 'o encontro de conversação', surprise: 'a atividade surpresa', talk: 'a conversa extra' };
+    const SIDE_TODAY = {
+      meet: '🗣️ Hoje tem encontro de conversação! O link chega no grupo do WhatsApp.',
+      surprise: '😮 Hoje tem atividade surpresa! O desafio é revelado no grupo do WhatsApp.',
+      talk: '🗣️ Hoje tem conversa extra! O link da sala chega no grupo do WhatsApp.',
+    };
+
+    function onSide(item, cell) {
+      const what = SIDE_NAME[item.type];
+      if (staffMode) { say(`👀 Modo equipe: ${what} do Day ${cell.n} abre para os alunos só em ${ddmm(cell.date)}.`); return; }
+      if (!me) { openAuth(); return; }
+      const st = sideState(cell.n, me.today);
+      if (st === 'locked') { say(`🔒 Day ${cell.n}: ${what} abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
+      if (st === 'closed') { say(`Day ${cell.n}: ${what} já passou.`); return; }
+      // hoje: a conversa extra com sala abre o Google Meet em outra aba
+      if (item.type === 'talk' && me.talkUrl) { window.open(me.talkUrl, '_blank', 'noopener'); return; }
+      say(SIDE_TODAY[item.type]);
+    }
+
     async function savePlacement(r) {
       try {
         await Novera.api('/api/event/p/days/1/level', { method: 'POST', body: { level: r.code, correct: r.correct, total: r.total } });
@@ -197,6 +226,16 @@
         li.classList.toggle('is-past', Boolean(today) && n < today);
         li.classList.toggle('is-today', n === today);
         if (n === today) li.setAttribute('aria-current', 'date'); else li.removeAttribute('aria-current');
+      });
+      sideChips.forEach(({ b, item, n }) => {
+        const st = staffMode ? 'staff' : sideState(n, today);
+        b.classList.remove('is-now', 'is-locked', 'is-closed');
+        if (st === 'locked') b.classList.add('is-locked');
+        if (st === 'closed') b.classList.add('is-closed');
+        if (st === 'today') b.classList.add('is-now');
+        const open = st === 'today' && item.type === 'talk' && me?.talkUrl;
+        b.textContent = st === 'locked' ? `🔒 ${item.label.replace(/^\S+\s/, '')}` : `${item.label}${open ? ' ↗' : ''}`;
+        b.title = open ? 'Entrar na sala do Google Meet' : '';
       });
       taskChips.forEach((b, n) => {
         if (staffMode) {
@@ -217,22 +256,120 @@
     // ---------- Participante ----------
     async function refresh() {
       try { me = await Novera.api('/api/event/p/me'); } catch (e) { me = null; if (e.status !== 401) say(`⚠️ ${e.message}`); }
-      staffMode = !me && isStaff;
+      // inscrição de quem não é aluno: espera a equipe liberar (o calendário continua travado)
+      const waiting = me?.pending ? me : null;
+      if (waiting) me = null;
+      showWait(waiting);
+      staffMode = !me && !waiting && isStaff;
       document.body.classList.toggle('ev-cal-locked', !me && !staffMode);
       $('cal-me').hidden = !me;
       $('cal-staff').hidden = !staffMode;
       if (staffMode) $('cal-staff-name').textContent = staff.name || staff.username || 'equipe';
-      $('cal-me-logout').hidden = !me && !staffMode;
-      $('cal-login').hidden = Boolean(me) || staffMode;
+      $('cal-me-logout').hidden = !me && !staffMode && !waiting;
+      $('cal-login').hidden = Boolean(me) || staffMode || Boolean(waiting);
+      // progresso "Day X de 21": só para quem entrou no evento
+      const running = Boolean(me) && me.today >= 1 && me.today <= TOTAL;
+      $('cal-progress').hidden = !running;
       if (me) {
         $('cal-me-name').textContent = me.name;
         $('cal-me-points').textContent = String(me.points).replace('.', ',');
-        $('cal-me-today').textContent = me.today >= 1 && me.today <= TOTAL ? `📅 Hoje: Day ${me.today}` : (me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado');
+        $('cal-me-today').hidden = running;
+        $('cal-me-today').textContent = me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado';
+      }
+      if (running) {
+        const left = TOTAL - me.today;
+        $('cal-progress-day').textContent = `🔥 Day ${me.today} de ${TOTAL}`;
+        $('cal-progress-left').textContent = left === 0 ? 'último dia!' : `faltam ${left} ${left === 1 ? 'dia' : 'dias'}`;
+        requestAnimationFrame(() => $('cal-progress-fill').style.setProperty('width', `${Math.round((me.today / TOTAL) * 100)}%`));
       }
       paint();
       showLevel(false);
+      loadRanking();
       return me;
     }
+
+    // ---------- Aguardando a equipe liberar o acesso (inscrição de quem não é aluno) ----------
+    const wait = $('cal-wait');
+    $('cal-wait-zap').href = WHATSAPP_URL;
+    wait.addEventListener('cancel', (e) => e.preventDefault()); // não fecha no Esc: o calendário só abre depois da liberação
+    let waitTimer = null;
+    function showWait(p) {
+      if (!p) {
+        if (wait.open) wait.close();
+        clearInterval(waitTimer);
+        waitTimer = null;
+        return;
+      }
+      $('cal-wait-name').textContent = p.name ? `, ${p.name}` : '';
+      if (auth.open) auth.close();
+      showModal(wait);
+      // confere sozinho de tempos em tempos: liberou, o calendário abre
+      if (!waitTimer) {
+        waitTimer = setInterval(async () => {
+          if (document.hidden) return;
+          await refresh();
+          if (me) say(`🎉 Acesso liberado, ${me.name}! Bem-vindo ao Desafio dos 21 dias.`);
+        }, 30 * 1000);
+      }
+    }
+
+    /** Contagem regressiva na tela de espera e, no fim, abre o WhatsApp (voltando, a tela de espera continua). */
+    function countdownToWhatsApp(seconds) {
+      const box = $('cal-wait-go');
+      const num = $('cal-wait-go-num');
+      let left = seconds;
+      const paint = () => {
+        num.textContent = String(left);
+        $('cal-wait-go-sec').textContent = String(left);
+        num.classList.remove('is-tick');
+        void num.offsetWidth; // reinicia a animação a cada número
+        num.classList.add('is-tick');
+      };
+      box.hidden = false;
+      paint();
+      const timer = setInterval(() => {
+        left -= 1;
+        if (left > 0) { paint(); return; }
+        clearInterval(timer);
+        box.hidden = true;
+        window.location.href = WHATSAPP_URL;
+      }, 1000);
+    }
+
+    // ---------- Pontuação em destaque e ranking ao vivo (coluna da direita) ----------
+    const RANK_EVERY_MS = 45 * 1000; // só com a aba aberta e visível
+    let lastPoints = null;
+    const pts = (v) => String(v).replace('.', ',');
+    async function loadRanking() {
+      const list = $('cal-rank-list');
+      if (!me && !staffMode) {
+        list.replaceChildren(el('li', 'ev-cal-rank-empty', '🔒 Entre no desafio para ver o ranking.'));
+        $('cal-score').hidden = true;
+        return;
+      }
+      let r;
+      try { r = await Novera.api('/api/event/p/ranking'); } catch { return; }
+      const row = (it) => {
+        const li = el('li', it.me ? 'is-me' : '');
+        const medal = ['🥇', '🥈', '🥉'][it.pos - 1];
+        li.append(el('span', 'ev-cal-rank-pos', medal || `${it.pos}º`), el('span', 'ev-cal-rank-name', it.me ? `${it.name} (você)` : it.name), el('span', 'ev-cal-rank-pts', pts(it.points)));
+        return li;
+      };
+      const items = r.top.map(row);
+      if (r.me && !r.top.some((it) => it.me)) items.push(el('li', 'is-gap', '⋯'), row(r.me));
+      list.replaceChildren(...(items.length ? items : [el('li', 'ev-cal-rank-empty', 'Ninguém pontuou ainda. Seja o primeiro! 🚀')]));
+      $('cal-rank-foot').textContent = `${r.total} ${r.total === 1 ? 'participante' : 'participantes'} · atualiza sozinho. Bora subir! 🚀`;
+      const score = $('cal-score');
+      score.hidden = !r.me;
+      if (r.me) {
+        $('cal-score-points').textContent = pts(r.me.points);
+        $('cal-score-pos').textContent = r.me.points > 0 ? `🏅 Você está em ${r.me.pos}º lugar de ${r.total}` : 'Faça a atividade de hoje e entre no ranking!';
+        if (lastPoints !== null && r.me.points > lastPoints) { score.classList.remove('is-bump'); void score.offsetWidth; score.classList.add('is-bump'); }
+        lastPoints = r.me.points;
+      }
+    }
+    setInterval(() => { if (!document.hidden) loadRanking(); }, RANK_EVERY_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadRanking(); });
 
     // ---------- Nível do teste de nivelamento: em destaque acima do calendário ----------
     function showLevel(fresh) {
@@ -277,6 +414,9 @@
       $('cal-auth-tab-old').setAttribute('aria-selected', String(m === 'old'));
       auth.classList.toggle('is-login', m === 'old');
       $('cal-auth-pass').autocomplete = m === 'new' ? 'new-password' : 'current-password';
+      $('cal-auth-name-label').textContent = m === 'new' ? 'Seu nome' : 'Usuário ou e-mail da plataforma (ou o nome do desafio)';
+      $('cal-auth-name').placeholder = m === 'new' ? 'Ex.: Maria Souza' : 'Ex.: maria.souza';
+      $('cal-auth-name').autocomplete = m === 'new' ? 'name' : 'username';
       $('cal-auth-submit').textContent = m === 'new' ? '🎟️ Garantir meu passaporte' : 'Entrar no desafio →';
       $('cal-auth-error').textContent = '';
     };
@@ -325,14 +465,24 @@
         if (r?.staff) { window.location.href = r.redirect || '/desafio-painel'; return; }
         $('cal-auth-form').reset();
         paintChecks();
+        const registered = mode === 'new';
         await refresh();
-        if (me) { auth.close(); say(mode === 'new' ? `🎉 Passaporte garantido, ${me.name}! Este é o seu calendário.` : `👋 Bem-vindo de volta, ${me.name}!`); }
+        if (me) { auth.close(); say(`👋 Bem-vindo de volta, ${me.name}!`); }
+        // inscrição nova: tela de "aguardando confirmação" com contagem 5…1 e segue para o WhatsApp da Novera com a mensagem pronta
+        if (registered) countdownToWhatsApp(5);
       } catch (err) {
         errBox.textContent = err.message;
         if (err.code === 'NAME_TAKEN') setTimeout(() => setMode('old'), 1800);
       } finally {
         btn.disabled = false;
       }
+    });
+
+    // na espera o botão "Sair" do topo fica atrás da janela: este link sai da inscrição e volta ao cadastro
+    $('cal-wait-other').addEventListener('click', async () => {
+      await Novera.api('/api/event/p/logout', { method: 'POST' }).catch(() => {});
+      await refresh();
+      openAuth();
     });
 
     $('cal-me-logout').addEventListener('click', async () => {
@@ -421,12 +571,13 @@
       showVideo();
       showModal(dialog);
     }
+    $('cal-start').addEventListener('click', openVideo);
     $('cal-video-close').addEventListener('click', () => { player.pause(); dialog.close(); });
     dialog.addEventListener('close', () => player.pause());
 
     // ---------- Começa: quem não tem cadastro vê a tela flutuante ----------
     await refresh();
-    if (!me && !staffMode) openAuth();
+    if (!me && !staffMode && !wait.open) openAuth();
 
     if (!isAdmin) return;
     const form = $('cal-upload');
@@ -458,7 +609,7 @@
         player.removeAttribute('src');
         form.reset();
         showVideo();
-        status.textContent = '✅ Vídeo enviado. Ele já aparece no domingo antes do início do desafio.';
+        status.textContent = '✅ Vídeo enviado. Ele já aparece no botão "Iniciar o evento".';
       } catch (err) {
         status.textContent = `⚠️ ${err.message}`;
       } finally {
