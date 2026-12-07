@@ -23,7 +23,8 @@
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
   /** Depois da inscrição: WhatsApp da Novera com a mensagem pronta para garantir o passaporte. */
   // api.whatsapp.com (e não wa.me): no redirecionamento do wa.me o emoji chegava quebrado (�)
-  const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte! 🎫')}`;
+  const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte!')}`;
+  // sem emoji: a página do WhatsApp mostra qualquer emoji da mensagem pronta como "�"
   const WEEKDAYS_EN = S.WEEKDAYS; // em inglês, por extenso
 
   /** O que acontece no dia n (1 a 21) do desafio. Encontros e surpresas são só o nome (sem link). */
@@ -283,6 +284,29 @@
       }
     }
 
+    /** Contagem regressiva na tela de espera e, no fim, abre o WhatsApp (voltando, a tela de espera continua). */
+    function countdownToWhatsApp(seconds) {
+      const box = $('cal-wait-go');
+      const num = $('cal-wait-go-num');
+      let left = seconds;
+      const paint = () => {
+        num.textContent = String(left);
+        $('cal-wait-go-sec').textContent = String(left);
+        num.classList.remove('is-tick');
+        void num.offsetWidth; // reinicia a animação a cada número
+        num.classList.add('is-tick');
+      };
+      box.hidden = false;
+      paint();
+      const timer = setInterval(() => {
+        left -= 1;
+        if (left > 0) { paint(); return; }
+        clearInterval(timer);
+        box.hidden = true;
+        window.location.href = WHATSAPP_URL;
+      }, 1000);
+    }
+
     // ---------- Pontuação em destaque e ranking ao vivo (coluna da direita) ----------
     const RANK_EVERY_MS = 45 * 1000; // só com a aba aberta e visível
     let lastPoints = null;
@@ -415,8 +439,8 @@
         const registered = mode === 'new';
         await refresh();
         if (me) { auth.close(); say(`👋 Bem-vindo de volta, ${me.name}!`); }
-        // inscrição nova: fica a tela de "aguardando confirmação" e segue para o WhatsApp da Novera com a mensagem pronta
-        if (registered) setTimeout(() => { window.location.href = WHATSAPP_URL; }, 2500);
+        // inscrição nova: tela de "aguardando confirmação" com contagem 5…1 e segue para o WhatsApp da Novera com a mensagem pronta
+        if (registered) countdownToWhatsApp(5);
       } catch (err) {
         errBox.textContent = err.message;
         if (err.code === 'NAME_TAKEN') setTimeout(() => setMode('old'), 1800);

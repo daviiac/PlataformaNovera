@@ -893,6 +893,12 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 @keyframes ev-wait-spin { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
 .ev-wait h2 { margin: 0 0 0.4rem; font-size: 1.5rem; }
 .ev-wait-text { margin: 0 0 1rem; color: rgba(255, 255, 255, 0.82); line-height: 1.5; }
+.ev-wait-go { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: 16px; text-align: left; background: rgba(37, 211, 102, 0.14); border: 1px solid rgba(37, 211, 102, 0.75); }
+.ev-wait-go[hidden] { display: none; }
+.ev-wait-go p { margin: 0; line-height: 1.4; }
+.ev-wait-go-num { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font-size: 1.9rem; font-weight: 900; color: #fff; background: #25d366; box-shadow: 0 0 22px rgba(37, 211, 102, 0.6); }
+.ev-wait-go-num.is-tick { animation: ev-wait-tick 1s ease-out; }
+@keyframes ev-wait-tick { 0% { transform: scale(1.35); } 40% { transform: scale(0.95); } 100% { transform: scale(1); } }
 .ev-wait-steps { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 .ev-wait-steps li { padding: 0.55rem 0.3rem; border-radius: 12px; font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15); }
 .ev-wait-steps li.is-done { color: #8ff0a8; border-color: rgba(110, 231, 140, 0.55); }
@@ -901,7 +907,7 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-wait-zap { font-size: 1.05rem; padding: 0.85rem 1.4rem; }
 .ev-wait-actions .ev-wait-back { display: inline-block; margin: 0; }
 .ev-wait-hint { margin: 1rem 0 0; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); }
-@media (prefers-reduced-motion: reduce) { .ev-wait-icon { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ev-wait-icon, .ev-wait-go-num.is-tick { animation: none; } }
 
 /* ---------- Cadastro flutuante (só nome e senha) ---------- */
 .ev-auth { width: min(94vw, 480px); }

@@ -159,6 +159,11 @@
     <span class="ev-wait-icon" aria-hidden="true">⏳</span>
     <h2 id="cal-wait-title">Aguardando confirmação</h2>
     <p class="ev-wait-text">Recebemos a sua inscrição<span id="cal-wait-name"></span>! A <strong>equipe Novera</strong> vai confirmar o seu pagamento pelo WhatsApp e liberar o seu acesso aqui no evento.</p>
+    <!-- logo depois da inscrição: contagem de 5 a 1 e segue para o WhatsApp -->
+    <div class="ev-wait-go" id="cal-wait-go" role="status" aria-live="polite" hidden>
+      <span class="ev-wait-go-num" id="cal-wait-go-num">5</span>
+      <p>Você vai ser direcionado para o <strong>WhatsApp</strong> em <strong id="cal-wait-go-sec">5</strong>…</p>
+    </div>
     <ol class="ev-wait-steps">
       <li class="is-done">✅ Inscrição feita</li>
       <li class="is-now">💬 Confirmação pelo WhatsApp</li>

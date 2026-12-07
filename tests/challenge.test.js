@@ -370,10 +370,14 @@ test('cadastro do evento: "Já sou aluno" em destaque, texto curto e WhatsApp de
   assert.match(calPage, /class="ev-auth-tab-student" id="cal-auth-tab-old"[^>]*>⭐ Já sou aluno</);
   assert.ok(calPage.indexOf('id="cal-auth-tab-old"') < calPage.indexOf('id="cal-auth-tab-new"'), '"Já sou aluno" vem primeiro');
   assert.match(calPage, /mesmo usuário \(ou e-mail\) e senha da plataforma/);
-  // api.whatsapp.com mantém o emoji 🎫 (pelo wa.me ele chegava quebrado)
-  assert.equal(cal.WHATSAPP_URL, `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte! 🎫')}`);
+  // mensagem pronta sem emoji: a página do WhatsApp mostra qualquer emoji como "�"
+  assert.equal(cal.WHATSAPP_URL, `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte!')}`);
+  assert.ok(!/%F0|%E2%9C|%EF%B8/i.test(cal.WHATSAPP_URL), 'nenhum emoji na mensagem');
+  // só a inscrição nova vai para o WhatsApp, depois de uma contagem de 5 a 1 na tela de espera
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
-  assert.match(calJs, /if \(registered\) setTimeout\(\(\) => \{ window\.location\.href = WHATSAPP_URL; \}/, 'só a inscrição nova vai para o WhatsApp');
+  assert.match(calJs, /if \(registered\) countdownToWhatsApp\(5\);/);
+  assert.match(calJs, /clearInterval\(timer\);\s*box\.hidden = true;\s*window\.location\.href = WHATSAPP_URL;/);
+  assert.match(calPage, /id="cal-wait-go"[^>]*hidden>[\s\S]*Você vai ser direcionado para o <strong>WhatsApp<\/strong> em <strong id="cal-wait-go-sec">5<\/strong>/);
 });
 
 test('página do evento: prêmios em pódio e preço (aluno Novera grátis, R$ 49,90 para quem não é aluno)', async () => {
