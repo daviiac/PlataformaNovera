@@ -315,15 +315,21 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
     assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link'], `dia ${n}: atividade do dia`);
   }
   for (const n of [7, 14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: atividade + surpresa`);
-  // 15/01, 19/01 e 27/01: atividade + conversa extra
+  // 15/01, 19/01 e 27/01: atividade + conversa extra; 23/01 (dia 13): encontro + conversa extra
   for (const n of [5, 9, 17]) {
-    assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'meet'], `dia ${n}: atividade + conversa extra`);
+    assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'talk'], `dia ${n}: atividade + conversa extra`);
     assert.equal(cal.dayPlan(n)[1].label, '🗣️ Conversa extra');
   }
-  for (const n of [6, 13]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['meet'], `dia ${n}: encontro`);
-  // encontros e surpresas: só o nome, sem link
+  assert.deepEqual(cal.dayPlan(6).map((i) => i.type), ['meet'], 'dia 6: encontro');
+  assert.deepEqual(cal.dayPlan(13).map((i) => i.type), ['meet', 'talk'], 'dia 13: encontro + conversa extra');
+  // salas do Meet das conversas extras (15/01, 19/01 e 23/01)
+  assert.equal(cal.dayPlan(5)[1].url, 'https://meet.google.com/fqe-dayh-nws');
+  assert.equal(cal.dayPlan(9)[1].url, 'https://meet.google.com/cfe-wjeh-kon');
+  assert.equal(cal.dayPlan(13)[1].url, 'https://meet.google.com/sqe-frph-csx');
+  assert.equal(cal.dayPlan(17)[1].url, undefined, '27/01 ainda sem sala');
+  // encontros e surpresas: só o nome; conversa extra com sala vira link em nova aba
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
-  assert.match(calJs, /item\.type === 'meet' \|\| item\.type === 'surprise'\) \{ chips\.appendChild\(el\('span'/);
+  assert.match(calJs, /item\.type === 'meet' \|\| item\.type === 'surprise' \|\| item\.type === 'talk'\) \{ chips\.appendChild\(el\('span'/);
   // o calendário e o servidor concordam sobre quais dias têm atividade
   assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');
@@ -364,7 +370,8 @@ test('cadastro do evento: "Já sou aluno" em destaque, texto curto e WhatsApp de
   assert.match(calPage, /class="ev-auth-tab-student" id="cal-auth-tab-old"[^>]*>⭐ Já sou aluno</);
   assert.ok(calPage.indexOf('id="cal-auth-tab-old"') < calPage.indexOf('id="cal-auth-tab-new"'), '"Já sou aluno" vem primeiro');
   assert.match(calPage, /mesmo usuário \(ou e-mail\) e senha da plataforma/);
-  assert.equal(cal.WHATSAPP_URL, `https://wa.me/554896864208?text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte! 🎫')}`);
+  // api.whatsapp.com mantém o emoji 🎫 (pelo wa.me ele chegava quebrado)
+  assert.equal(cal.WHATSAPP_URL, `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte! 🎫')}`);
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
   assert.match(calJs, /if \(registered\) setTimeout\(\(\) => \{ window\.location\.href = WHATSAPP_URL; \}/, 'só a inscrição nova vai para o WhatsApp');
 });
@@ -372,15 +379,31 @@ test('cadastro do evento: "Já sou aluno" em destaque, texto curto e WhatsApp de
 test('página do evento: prêmios em pódio e preço (aluno Novera grátis, R$ 49,90 para quem não é aluno)', async () => {
   const page = (await client()('GET', '/desafio')).data;
   assert.match(page, /id="premios"/);
-  for (const t of ['R$ 100', '1 mês de curso gratuito', 'Mentoria com a Ana Raissa', 'como aprender qualquer idioma com métodos descomplicados',
-    'Mentoria de viagem com o Davi', 'R$ 50', '15% de desconto', 'Mentoria com o Davi', '10% de desconto']) {
+  for (const t of ['100 <small>reais</small>', '1 mês de curso gratuito', 'Mentoria com a Ana Raissa', 'como aprender qualquer idioma com métodos descomplicados',
+    '50 <small>reais</small>', '15% de desconto', '10% de desconto', 'até <strong>100 reais</strong>']) {
     assert.ok(page.includes(t), `prêmio "${t}"`);
   }
+  assert.ok(!page.includes('Mentoria com o Davi'), 'o 2º lugar leva a mentoria de viagem');
+  const second = page.slice(page.indexOf('ev-prize-2'), page.indexOf('ev-prize-3'));
+  assert.ok(second.includes('Mentoria de viagem com o Davi'), '2º lugar: mentoria de viagem');
   assert.ok(page.indexOf('ev-prize-1') < page.indexOf('ev-prize-2') && page.indexOf('ev-prize-2') < page.indexOf('ev-prize-3'));
-  assert.match(page, /Alunos Novera participam gratuitamente!<\/strong> Não é aluno\? Garanta sua vaga por apenas <span class="ev-price-tag">R\$ 49,90<\/span>!/);
-  assert.match(page, /class="ev-price-sub">Mas o futuro pode ser diferente: basta você querer, e amanhã poderá fazer parte da nossa família!/);
+  // oferta: dois valores grandes e o botão dentro do bloco (topo e final)
+  const offers = page.split('class="ev-offer"').slice(1);
+  assert.equal(offers.length, 2);
+  for (const [i, id] of [[0, 'ev-apply-hero'], [1, 'ev-apply-final']]) {
+    const o = offers[i].slice(0, offers[i].indexOf('ev-offer-note'));
+    assert.match(o, /💜 Aluno Novera<\/span>\s*<strong class="ev-plan-price">GRÁTIS<\/strong>/);
+    assert.match(o, /Não é aluno\?<\/span>\s*<strong class="ev-plan-price"><small>R\$<\/small>49<small>,90<\/small><\/strong>/);
+    assert.ok(o.includes(`id="${id}"`), `${id} dentro da oferta`);
+  }
+  assert.ok(!page.includes('ev-price'), 'o bloco antigo de preço saiu');
+  // o "Dia X de 21" só aparece no calendário, depois de entrar no evento
+  assert.ok(!page.includes('ev-progress'), 'sem barra de dias na página do evento');
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'public/js/desafio.js'), 'utf8'), /ev-progress|is-today|is-past/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /id="cal-progress" hidden/);
   const homeJs = fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8');
-  assert.match(homeJs, /Alunos Novera participam gratuitamente!/, 'o preço também aparece na tela inicial');
+  assert.match(homeJs, /'ev-offer ev-offer-mini'/, 'a oferta também aparece na tela inicial');
+  assert.match(homeJs, /'💜 Aluno Novera', 'GRÁTIS'/);
   // ícone da Novera na aba do navegador, em todas as páginas
   for (const dir of ['public', 'views']) {
     for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.html'))) {

@@ -35,6 +35,7 @@
       stat('pessoas inscritas', String(s.total)),
       stat('hoje', todayLabel),
       stat('entregas aguardando avaliação', String(s.pendingReviews)),
+      ...(s.canApprove ? [stat('aguardando liberação', String(s.pendingApprovals))] : []),
       stat('média de pontos', pts(avg)),
     );
 
@@ -133,7 +134,38 @@
     $('pn-subs-empty').hidden = list.length > 0;
   }
 
-  async function refresh() { await loadSummary(); await loadSubs(); }
+  // ---------- Liberar acessos (só o login do davi): quem pagou pelo WhatsApp entra no evento ----------
+  async function loadApprovals() {
+    const box = $('pn-approve');
+    box.hidden = !summary?.canApprove;
+    if (box.hidden) return;
+    const list = await Novera.api('/api/event-admin/approvals');
+    $('pn-approve-count').textContent = String(list.length);
+    $('pn-approve-empty').hidden = list.length > 0;
+    $('pn-approve-list').replaceChildren(...list.map((p) => {
+      const li = el('li', 'ev-panel-approve-item');
+      const info = el('span', 'ev-panel-approve-info');
+      info.append(el('strong', null, p.name), el('span', 'ev-panel-muted', `Inscrição: ${date(p.createdAt)}`));
+      const ok = el('button', 'ev-panel-btn ev-panel-btn-main', '✅ Liberar acesso');
+      ok.type = 'button';
+      ok.addEventListener('click', async () => {
+        ok.disabled = true;
+        try { await Novera.api(`/api/event-admin/approvals/${p.id}`, { method: 'POST' }); await refresh(); } catch (e) { window.alert(e.message); ok.disabled = false; }
+      });
+      const no = el('button', 'ev-panel-btn ev-panel-btn-danger', 'Recusar');
+      no.type = 'button';
+      no.addEventListener('click', async () => {
+        if (!window.confirm(`Recusar e apagar a inscrição de ${p.name}? Isso não pode ser desfeito.`)) return;
+        try { await Novera.api(`/api/event-admin/approvals/${p.id}`, { method: 'DELETE' }); await refresh(); } catch (e) { window.alert(e.message); }
+      });
+      const actions = el('span', 'ev-panel-actions');
+      actions.append(ok, no);
+      li.append(info, actions);
+      return li;
+    }));
+  }
+
+  async function refresh() { await loadSummary(); await loadApprovals(); await loadSubs(); }
   ['pn-pending', 'pn-day', 'pn-person'].forEach((id) => $(id).addEventListener('change', loadSubs));
   try { await refresh(); } catch (e) { $('pn-stats').replaceChildren(el('p', 'ev-auth-error', e.message)); }
 })();

@@ -12,21 +12,32 @@
   const TOTAL = 21;
   const MEET_DAYS = [6, 13];
   const SURPRISE_DAYS = [7, 14, 18];
-  const TALK_DAYS = [5, 9, 17]; // conversa extra, além da atividade do dia (15/01, 19/01 e 27/01)
+  const TALK_DAYS = [5, 9, 13, 17]; // conversa extra, além do que o dia já tem (15/01, 19/01, 23/01 e 27/01)
+  /** Sala do Google Meet de cada conversa extra (15/01, 19/01 e 23/01). */
+  const TALK_LINKS = {
+    5: 'https://meet.google.com/fqe-dayh-nws',
+    9: 'https://meet.google.com/cfe-wjeh-kon',
+    13: 'https://meet.google.com/sqe-frph-csx',
+  };
   const TASK_DAYS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
   /** Depois da inscrição: WhatsApp da Novera com a mensagem pronta para garantir o passaporte. */
-  const WHATSAPP_URL = `https://wa.me/554896864208?text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte! 🎫')}`;
+  // api.whatsapp.com (e não wa.me): no redirecionamento do wa.me o emoji chegava quebrado (�)
+  const WHATSAPP_URL = `https://api.whatsapp.com/send?phone=554896864208&text=${encodeURIComponent('Oii! Quero participar da Imersão de 21 Dias e garantir meu passaporte! 🎫')}`;
   const WEEKDAYS_EN = S.WEEKDAYS; // em inglês, por extenso
 
   /** O que acontece no dia n (1 a 21) do desafio. Encontros e surpresas são só o nome (sem link). */
   function dayPlan(n) {
     if (n === 1) return [{ type: 'placement', label: '📝 Teste de nivelamento' }];
-    if (MEET_DAYS.includes(n)) return [{ type: 'meet', label: '🗣️ Encontro de conversação' }];
     const items = [];
-    if (TASK_DAYS.includes(n)) items.push({ type: 'link', label: '▶ Atividade' });
+    if (MEET_DAYS.includes(n)) items.push({ type: 'meet', label: '🗣️ Encontro de conversação' });
+    else if (TASK_DAYS.includes(n)) items.push({ type: 'link', label: '▶ Atividade' });
     if (SURPRISE_DAYS.includes(n)) items.push({ type: 'surprise', label: '😮 Atividade surpresa' });
-    if (TALK_DAYS.includes(n)) items.push({ type: 'meet', label: '🗣️ Conversa extra' });
+    if (TALK_DAYS.includes(n)) {
+      const talk = { type: 'talk', label: '🗣️ Conversa extra' };
+      if (TALK_LINKS[n]) talk.url = TALK_LINKS[n];
+      items.push(talk);
+    }
     return items;
   }
 
@@ -62,7 +73,7 @@
     }
   }
 
-  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TALK_DAYS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, WHATSAPP_URL, dayPlan, calendarCells, chipState };
+  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TALK_DAYS, TALK_LINKS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, WHATSAPP_URL, dayPlan, calendarCells, chipState };
   if (typeof module !== 'undefined' && module.exports) { module.exports = logic; return; }
 
   // ---------------------------------------------------------------- navegador
@@ -136,8 +147,18 @@
       }
       const chips = el('div', 'ev-cal-chips');
       cell.plan.forEach((item) => {
-        // encontros e surpresas: só o nome, sem link
-        if (item.type === 'meet' || item.type === 'surprise') { chips.appendChild(el('span', `ev-chip ev-chip-${item.type} is-label`, item.label)); return; }
+        // conversa extra com sala marcada: abre o Google Meet em outra aba
+        if (item.type === 'talk' && item.url) {
+          const a = el('a', 'ev-chip ev-chip-talk is-link', `${item.label} ↗`);
+          a.href = item.url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.title = 'Entrar na sala do Google Meet';
+          chips.appendChild(a);
+          return;
+        }
+        // encontros, surpresas e conversas sem sala: só o nome, sem link
+        if (item.type === 'meet' || item.type === 'surprise' || item.type === 'talk') { chips.appendChild(el('span', `ev-chip ev-chip-${item.type} is-label`, item.label)); return; }
         const b = el('button', `ev-chip ev-chip-${item.type === 'placement' ? 'placement' : item.type}`, item.label);
         b.type = 'button';
         b.addEventListener('click', () => onChip(item.type, cell));
@@ -205,22 +226,61 @@
     // ---------- Participante ----------
     async function refresh() {
       try { me = await Novera.api('/api/event/p/me'); } catch (e) { me = null; if (e.status !== 401) say(`⚠️ ${e.message}`); }
-      staffMode = !me && isStaff;
+      // inscrição de quem não é aluno: espera a equipe liberar (o calendário continua travado)
+      const waiting = me?.pending ? me : null;
+      if (waiting) me = null;
+      showWait(waiting);
+      staffMode = !me && !waiting && isStaff;
       document.body.classList.toggle('ev-cal-locked', !me && !staffMode);
       $('cal-me').hidden = !me;
       $('cal-staff').hidden = !staffMode;
       if (staffMode) $('cal-staff-name').textContent = staff.name || staff.username || 'equipe';
-      $('cal-me-logout').hidden = !me && !staffMode;
-      $('cal-login').hidden = Boolean(me) || staffMode;
+      $('cal-me-logout').hidden = !me && !staffMode && !waiting;
+      $('cal-login').hidden = Boolean(me) || staffMode || Boolean(waiting);
+      // progresso "Day X de 21": só para quem entrou no evento
+      const running = Boolean(me) && me.today >= 1 && me.today <= TOTAL;
+      $('cal-progress').hidden = !running;
       if (me) {
         $('cal-me-name').textContent = me.name;
         $('cal-me-points').textContent = String(me.points).replace('.', ',');
-        $('cal-me-today').textContent = me.today >= 1 && me.today <= TOTAL ? `📅 Hoje: Day ${me.today}` : (me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado');
+        $('cal-me-today').hidden = running;
+        $('cal-me-today').textContent = me.today < 1 ? '⏳ O desafio ainda não começou' : '🏁 Desafio encerrado';
+      }
+      if (running) {
+        const left = TOTAL - me.today;
+        $('cal-progress-day').textContent = `🔥 Day ${me.today} de ${TOTAL}`;
+        $('cal-progress-left').textContent = left === 0 ? 'último dia!' : `faltam ${left} ${left === 1 ? 'dia' : 'dias'}`;
+        requestAnimationFrame(() => $('cal-progress-fill').style.setProperty('width', `${Math.round((me.today / TOTAL) * 100)}%`));
       }
       paint();
       showLevel(false);
       loadRanking();
       return me;
+    }
+
+    // ---------- Aguardando a equipe liberar o acesso (inscrição de quem não é aluno) ----------
+    const wait = $('cal-wait');
+    $('cal-wait-zap').href = WHATSAPP_URL;
+    wait.addEventListener('cancel', (e) => e.preventDefault()); // não fecha no Esc: o calendário só abre depois da liberação
+    let waitTimer = null;
+    function showWait(p) {
+      if (!p) {
+        if (wait.open) wait.close();
+        clearInterval(waitTimer);
+        waitTimer = null;
+        return;
+      }
+      $('cal-wait-name').textContent = p.name ? `, ${p.name}` : '';
+      if (auth.open) auth.close();
+      showModal(wait);
+      // confere sozinho de tempos em tempos: liberou, o calendário abre
+      if (!waitTimer) {
+        waitTimer = setInterval(async () => {
+          if (document.hidden) return;
+          await refresh();
+          if (me) say(`🎉 Acesso liberado, ${me.name}! Bem-vindo ao Desafio dos 21 dias.`);
+        }, 30 * 1000);
+      }
     }
 
     // ---------- Pontuação em destaque e ranking ao vivo (coluna da direita) ----------
@@ -354,9 +414,9 @@
         paintChecks();
         const registered = mode === 'new';
         await refresh();
-        if (me) { auth.close(); say(registered ? `🎉 Cadastro feito, ${me.name}! Abrindo o WhatsApp para garantir o seu passaporte…` : `👋 Bem-vindo de volta, ${me.name}!`); }
-        // inscrição nova: segue para o WhatsApp da Novera com a mensagem pronta
-        if (registered) setTimeout(() => { window.location.href = WHATSAPP_URL; }, 1200);
+        if (me) { auth.close(); say(`👋 Bem-vindo de volta, ${me.name}!`); }
+        // inscrição nova: fica a tela de "aguardando confirmação" e segue para o WhatsApp da Novera com a mensagem pronta
+        if (registered) setTimeout(() => { window.location.href = WHATSAPP_URL; }, 2500);
       } catch (err) {
         errBox.textContent = err.message;
         if (err.code === 'NAME_TAKEN') setTimeout(() => setMode('old'), 1800);
@@ -457,7 +517,7 @@
 
     // ---------- Começa: quem não tem cadastro vê a tela flutuante ----------
     await refresh();
-    if (!me && !staffMode) openAuth();
+    if (!me && !staffMode && !wait.open) openAuth();
 
     if (!isAdmin) return;
     const form = $('cal-upload');

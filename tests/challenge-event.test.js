@@ -62,11 +62,13 @@ const setToday = (n, extra = {}) => challenge.save({
 
 const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(64, 1)]);
 
-async function register(name, password) {
+async function register(name, password, { keepPending = false } = {}) {
   // o limite de cadastros por IP (10 por hora) vale de verdade; aqui todos os testes saem do mesmo IP
   await db.query('DELETE FROM auth_attempts');
   const c = client();
   const r = await c('POST', '/api/event/p/register', { json: { name, password, confirm: password, consent: true } });
+  // quem se cadastra pelo formulário espera a equipe liberar; nos outros testes já entra liberado
+  if (r.status === 201 && !keepPending) await db.query('UPDATE challenge_participants SET approval_pending = false, approved_at = now() WHERE approval_pending');
   return { c, r };
 }
 
@@ -442,6 +444,66 @@ test('aluno da plataforma entra no desafio com o mesmo login e senha e aparece n
   await db.query("UPDATE users SET active = false WHERE username = 'julia.m'");
   assert.equal((await e('GET', '/api/event/p/me')).status, 401);
   assert.equal((await client()('POST', '/api/event/p/login', { json: { name: 'julia.m', password: PASS_JULIA } })).status, 401);
+});
+
+test('quem não é aluno espera a liberação: só o login do davi libera ou recusa no painel', async () => {
+  await setToday(2);
+  const PASS_DAVI = 'Serra#Alta2027'; // senha fictícia, só deste teste
+  await ensureAdmin({ username: 'davi', password: PASS_DAVI, name: 'Davi Teste' });
+
+  const { c, r } = await register('Carla Souza', 'Rio#Doce2027', { keepPending: true });
+  assert.equal(r.status, 201);
+  assert.equal(r.data.pending, true);
+  const me = await c('GET', '/api/event/p/me');
+  assert.equal(me.status, 200);
+  assert.deepEqual(me.data, { name: 'Carla Souza', pending: true }, 'aguardando: só o nome, sem atividades');
+  const blocked = await c('GET', '/api/event/p/ranking');
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.data.code, 'PENDING_APPROVAL');
+  const answers = C.tierContent(2, 'basic').task.questions.map((q) => q.a);
+  const early = await c('POST', '/api/event/p/days/2', { json: { tier: 'basic', answers, open: ['I would go there by bus.'] } });
+  assert.equal(early.status, 403);
+  assert.equal(early.data.code, 'PENDING_APPROVAL');
+  // entrar de novo também mostra a espera
+  const again = await client()('POST', '/api/event/p/login', { json: { name: 'Carla Souza', password: 'Rio#Doce2027' } });
+  assert.equal(again.status, 200);
+  assert.equal(again.data.pending, true);
+
+  // outro administrador ou professor não libera
+  const other = client();
+  await other('POST', '/api/auth/login', { json: { identifier: TEST_ADMIN_USER, password: TEST_ADMIN_PASSWORD } });
+  assert.equal((await other('GET', '/api/event-admin/summary')).data.canApprove, false);
+  assert.equal((await other('GET', '/api/event-admin/approvals')).status, 403);
+  const carlaId = (await db.one("SELECT id FROM challenge_participants WHERE name = 'Carla Souza'")).id;
+  assert.equal((await other('POST', `/api/event-admin/approvals/${carlaId}`)).status, 403);
+
+  // davi vê quem espera; quem espera ainda não entra nos inscritos nem no ranking
+  const davi = client();
+  assert.equal((await davi('POST', '/api/auth/login', { json: { identifier: 'davi', password: PASS_DAVI } })).status, 200);
+  const sum = (await davi('GET', '/api/event-admin/summary')).data;
+  assert.equal(sum.canApprove, true);
+  assert.equal(sum.pendingApprovals, 1);
+  assert.ok(!sum.participants.some((p) => p.name === 'Carla Souza'));
+  const list = (await davi('GET', '/api/event-admin/approvals')).data;
+  assert.deepEqual(list.map((p) => p.name), ['Carla Souza']);
+  assert.deepEqual(Object.keys(list[0]).sort(), ['createdAt', 'id', 'name']);
+
+  // libera: a pessoa já entra no calendário e no ranking
+  assert.equal((await davi('POST', `/api/event-admin/approvals/${carlaId}`)).status, 200);
+  assert.equal((await davi('POST', `/api/event-admin/approvals/${carlaId}`)).status, 404, 'já liberada');
+  const meNow = (await c('GET', '/api/event/p/me')).data;
+  assert.ok(!meNow.pending);
+  assert.equal(meNow.points, 0);
+  assert.equal((await c('GET', '/api/event/p/ranking')).status, 200);
+  assert.ok((await davi('GET', '/api/event-admin/summary')).data.participants.some((p) => p.name === 'Carla Souza'));
+
+  // recusa: apaga a inscrição que esperava
+  const duda = await register('Duda Reis', 'Lua#Cheia2027', { keepPending: true });
+  const dudaId = (await davi('GET', '/api/event-admin/approvals')).data[0].id;
+  assert.equal((await davi('DELETE', `/api/event-admin/approvals/${dudaId}`)).status, 200);
+  assert.equal(await db.one('SELECT 1 FROM challenge_participants WHERE id = $1', [dudaId]), null);
+  assert.equal((await duda.c('GET', '/api/event/p/me')).status, 401);
+  assert.equal((await davi('DELETE', `/api/event-admin/approvals/${carlaId}`)).status, 404, 'quem já foi liberado não é recusado por aqui');
 });
 
 test('segurança: microfone liberado só na tela do calendário; pedidos de outro site são recusados', async () => {

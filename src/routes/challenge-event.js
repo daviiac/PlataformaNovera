@@ -82,7 +82,7 @@ async function loadParticipant(req, res, next) {
     const token = req.cookies?.[COOKIE];
     if (token) {
       const row = await db.one(`
-        SELECT p.id, p.name, p.level, p.created_at, s.expires_at, s.token_hash, u.active AS user_active
+        SELECT p.id, p.name, p.level, p.created_at, p.approval_pending, s.expires_at, s.token_hash, u.active AS user_active
         FROM challenge_sessions s JOIN challenge_participants p ON p.id = s.participant_id
         LEFT JOIN users u ON u.id = p.user_id
         WHERE s.token_hash = $1`, [sha256(token)]);
@@ -97,8 +97,18 @@ async function loadParticipant(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/** Qualquer participante com sessão, inclusive quem ainda espera a liberação (só para /me, dados e exclusão). */
+function requireAccount(req, res, next) {
+  if (!req.participant) return res.status(401).json({ error: 'Entre com o seu nome e senha do desafio.', code: 'EVENT_LOGIN' });
+  next();
+}
+
+/** Participante liberado: quem se inscreveu sem ser aluno só entra depois que a equipe confirma. */
 function requireParticipant(req, res, next) {
   if (!req.participant) return res.status(401).json({ error: 'Entre com o seu nome e senha do desafio.', code: 'EVENT_LOGIN' });
+  if (req.participant.approval_pending) {
+    return res.status(403).json({ error: 'Seu acesso ainda está aguardando a confirmação da equipe Novera.', code: 'PENDING_APPROVAL' });
+  }
   next();
 }
 
@@ -142,25 +152,26 @@ participantRouter.post('/register', loadEvent, registerLimiter, ah(async (req, r
   }
   let row;
   try {
-    row = await db.one(`INSERT INTO challenge_participants (name, name_key, password_hash, consent_at)
-                        VALUES ($1, $2, $3, now()) RETURNING id`, [name, key, await hashPassword(password)]);
+    // quem se inscreve por aqui não é aluno: paga pelo WhatsApp e espera a equipe liberar
+    row = await db.one(`INSERT INTO challenge_participants (name, name_key, password_hash, consent_at, approval_pending)
+                        VALUES ($1, $2, $3, now(), true) RETURNING id`, [name, key, await hashPassword(password)]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'Esse nome já está inscrito. Acrescente o sobrenome.', code: 'NAME_TAKEN' });
     throw err;
   }
   await createSession(res, row.id);
-  res.status(201).json({ ok: true });
+  res.status(201).json({ ok: true, pending: true });
 }));
 
 participantRouter.post('/login', loadEvent, loginLimiter, ah(async (req, res) => {
   const key = keyOfBody(req);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!key || !password) return res.status(400).json({ error: 'Informe o nome e a senha.' });
-  const row = await db.one('SELECT id, password_hash FROM challenge_participants WHERE name_key = $1', [key]);
+  const row = await db.one('SELECT id, password_hash, approval_pending FROM challenge_participants WHERE name_key = $1', [key]);
   if (row && (await verifyPassword(password, row.password_hash))) {
     await resetRateLimit('event-login-id', `${req.ip}|${key}`);
     await createSession(res, row.id);
-    return res.json({ ok: true });
+    return res.json({ ok: true, pending: Boolean(row.approval_pending) });
   }
   // Contas da plataforma entram pela mesma janela, com o mesmo usuário (ou e-mail) e senha:
   //  - aluno: vira participante do desafio (ligado à conta, criado no primeiro acesso);
@@ -226,7 +237,9 @@ const publicSubmission = (s) => s && ({
 });
 
 /** Painel do participante: dia de hoje, pontos e a situação de cada dia. */
-participantRouter.get('/me', loadEvent, requireParticipant, ah(async (req, res) => {
+participantRouter.get('/me', loadEvent, requireAccount, ah(async (req, res) => {
+  // aguardando a equipe liberar: só o nome (a tela mostra o aviso de espera)
+  if (req.participant.approval_pending) return res.json({ name: req.participant.name, pending: true });
   const subs = await submissionsOf(req.participant.id);
   const days = {};
   for (const n of C.TASK_DAYS) days[n] = dayStatus(n, req.today, subs);
@@ -257,9 +270,12 @@ const RANK_TOP = 10;
 participantRouter.get('/ranking', loadEvent, ah(async (req, res) => {
   const isStaff = req.user && (req.user.role === 'admin' || req.user.role === 'teacher');
   if (!req.participant && !isStaff) return res.status(401).json({ error: 'Entre com o seu nome e senha do desafio.', code: 'EVENT_LOGIN' });
+  if (req.participant?.approval_pending && !isStaff) return res.status(403).json({ error: 'Seu acesso ainda está aguardando a confirmação da equipe Novera.', code: 'PENDING_APPROVAL' });
+  // só quem já foi liberado entra no ranking
   const rows = await db.query(`
     SELECT p.id, p.name, COALESCE(SUM(s.half_points), 0)::int AS hp, MAX(s.created_at) AS last_at
     FROM challenge_participants p LEFT JOIN challenge_submissions s ON s.participant_id = p.id
+    WHERE NOT p.approval_pending
     GROUP BY p.id, p.name
     ORDER BY hp DESC, last_at ASC NULLS LAST, p.id ASC`);
   let pos = 0;
@@ -278,7 +294,7 @@ participantRouter.get('/ranking', loadEvent, ah(async (req, res) => {
 }));
 
 /** LGPD: o participante baixa tudo o que o desafio guarda sobre ele. */
-participantRouter.get('/me/data', requireParticipant, ah(async (req, res) => {
+participantRouter.get('/me/data', requireAccount, ah(async (req, res) => {
   const p = await db.one('SELECT name, level, consent_at, created_at FROM challenge_participants WHERE id = $1', [req.participant.id]);
   const subs = (await submissionsOf(req.participant.id)).map(publicSubmission);
   res.set('Content-Disposition', 'attachment; filename="meus-dados-desafio-21-dias.json"');
@@ -286,7 +302,7 @@ participantRouter.get('/me/data', requireParticipant, ah(async (req, res) => {
 }));
 
 /** LGPD: apaga o cadastro, as entregas e os áudios (pede a senha para confirmar). */
-participantRouter.delete('/me', requireParticipant, ah(async (req, res) => {
+participantRouter.delete('/me', requireAccount, ah(async (req, res) => {
   // aluno da plataforma confirma com a senha da plataforma
   const row = await db.one(`SELECT COALESCE(u.password_hash, p.password_hash) AS password_hash
                             FROM challenge_participants p LEFT JOIN users u ON u.id = p.user_id WHERE p.id = $1`, [req.participant.id]);
@@ -519,11 +535,13 @@ staffRouter.get('/summary', ah(async (req, res) => {
            COUNT(s.id) FILTER (WHERE s.kind = 'extra')::int AS extra_done,
            MAX(s.created_at) AS last_at
     FROM challenge_participants p LEFT JOIN challenge_submissions s ON s.participant_id = p.id
+    WHERE NOT p.approval_pending
     GROUP BY p.id ORDER BY half_points DESC, p.name`);
   const pending = await db.one("SELECT COUNT(*)::int AS n FROM challenge_submissions WHERE reviewed_at IS NULL AND (audio_path IS NOT NULL OR answer ? 'text' OR answer ? 'open')");
+  const waiting = await db.one('SELECT COUNT(*)::int AS n FROM challenge_participants WHERE approval_pending');
   res.json({
     eventDate: cfg.eventDate, today: dayNumber(cfg), active: challenge.isActive(cfg), taskDays: C.TASK_DAYS.length,
-    total: people.length, pendingReviews: pending.n,
+    total: people.length, pendingReviews: pending.n, pendingApprovals: waiting.n, canApprove: canApprove(req.user),
     participants: people.map((p) => ({
       id: p.id, name: p.name, level: p.level, createdAt: p.created_at, points: p.half_points / 2,
       dailyDone: p.daily_done, extraDone: p.extra_done, lastAt: p.last_at,
@@ -565,6 +583,38 @@ staffRouter.patch('/submissions/:id', ah(async (req, res) => {
   const row = await db.one(`UPDATE challenge_submissions SET feedback = $1, reviewed_by = $2, reviewed_at = now()
                             WHERE id = $3 RETURNING id`, [feedback, req.user.id, Number(req.params.id) || 0]);
   if (!row) return res.status(404).json({ error: 'Entrega não encontrada.' });
+  res.json({ ok: true });
+}));
+
+// ---------- Liberação de acesso: só o login do davi (administrador) libera quem pagou pelo WhatsApp ----------
+const APPROVERS = (process.env.EVENT_APPROVERS || 'davi').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const canApprove = (user) => Boolean(user && user.role === 'admin' && APPROVERS.includes(String(user.username || '').toLowerCase()));
+function requireApprover(req, res, next) {
+  if (!canApprove(req.user)) return res.status(403).json({ error: 'Só o administrador do evento libera acessos.', code: 'FORBIDDEN' });
+  next();
+}
+
+/** Quem se inscreveu e está esperando a liberação (mais antigo primeiro). */
+staffRouter.get('/approvals', requireApprover, ah(async (req, res) => {
+  const rows = await db.query('SELECT id, name, created_at FROM challenge_participants WHERE approval_pending ORDER BY created_at, id');
+  res.json(rows.map((r) => ({ id: r.id, name: r.name, createdAt: r.created_at })));
+}));
+
+/** Libera o acesso: a pessoa já entra no calendário e no ranking. */
+staffRouter.post('/approvals/:id', requireApprover, ah(async (req, res) => {
+  const row = await db.one(`UPDATE challenge_participants SET approval_pending = false, approved_at = now()
+                            WHERE id = $1 AND approval_pending RETURNING id`, [Number(req.params.id) || 0]);
+  if (!row) return res.status(404).json({ error: 'Inscrição não encontrada (ou já liberada).' });
+  res.json({ ok: true });
+}));
+
+/** Recusa: apaga a inscrição que ainda não foi liberada. */
+staffRouter.delete('/approvals/:id', requireApprover, ah(async (req, res) => {
+  const id = Number(req.params.id) || 0;
+  if (!(await db.one('SELECT 1 FROM challenge_participants WHERE id = $1 AND approval_pending', [id]))) {
+    return res.status(404).json({ error: 'Inscrição não encontrada (ou já liberada).' });
+  }
+  await deleteParticipant(id);
   res.json({ ok: true });
 }));
 

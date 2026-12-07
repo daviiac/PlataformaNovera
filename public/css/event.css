@@ -446,25 +446,35 @@ html.split-open, html.split-open body { overflow: hidden; }
 .ev-h2 { margin: 0.35rem 0 0.5rem; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.015em; color: var(--ev-ink); }
 .ev-sub { margin: 0 0 1.4rem; color: var(--ev-muted); font-size: 1.02rem; max-width: 60ch; }
 
-/* Preço (fundo roxo): aluno Novera não paga; quem não é aluno garante a vaga por R$ 49,90 */
-.ev-price {
-  max-width: 560px; padding: 0.85rem 1.1rem; border-radius: 16px; text-align: center; color: #fff;
-  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 216, 77, 0.6); box-shadow: 0 0 22px rgba(255, 216, 77, 0.18);
+/* Oferta (fundo roxo): dois valores grandes lado a lado e o botão logo abaixo */
+.ev-offer {
+  width: min(100%, 520px); display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem;
+  padding: 1rem; border-radius: 22px; color: #fff; text-align: center;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 216, 77, 0.55); box-shadow: 0 0 30px rgba(255, 216, 77, 0.16);
 }
-.ev-price-main { margin: 0; font-size: 1.02rem; line-height: 1.45; }
-.ev-price-main strong { color: #ffe58a; }
-.ev-price-tag {
-  display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; font-weight: 800; white-space: nowrap;
-  color: #1a1030; background: linear-gradient(120deg, #ffe58a, #ffc94d);
-}
-.ev-price-sub { margin: 0.35rem 0 0; font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.72); }
-.ev-final .ev-price { margin: 0 auto 1.2rem; }
+.ev-offer-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.ev-plan { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; padding: 0.75rem 0.5rem; border-radius: 16px; }
+.ev-plan-who { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; opacity: 0.9; }
+.ev-plan-price { font-size: clamp(1.9rem, 4vw, 2.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.ev-plan-price small { font-size: 0.45em; font-weight: 800; vertical-align: 0.9em; margin: 0 0.08em; }
+.ev-plan-free { background: linear-gradient(140deg, rgba(110, 231, 140, 0.22), rgba(110, 231, 140, 0.08)); border: 1px solid rgba(110, 231, 140, 0.7); }
+.ev-plan-free .ev-plan-price { color: #8ff0a8; text-shadow: 0 0 18px rgba(110, 231, 140, 0.45); }
+.ev-plan-paid { background: linear-gradient(140deg, rgba(255, 216, 77, 0.24), rgba(255, 216, 77, 0.08)); border: 1px solid rgba(255, 216, 77, 0.8); }
+.ev-plan-paid .ev-plan-price { color: #ffe58a; text-shadow: 0 0 18px rgba(255, 216, 77, 0.45); }
+.ev-offer-cta { justify-content: center; width: 100%; font-size: 1.12rem; padding: 0.95rem 1.2rem; }
+.ev-offer-note { font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.75); }
+.ev-final .ev-offer { margin: 0 auto; }
+/* na home (lado do evento) a oferta fica compacta e sem botão próprio */
+.ev-offer-mini { width: min(100%, 420px); padding: 0.6rem; gap: 0; }
+.ev-offer-mini .ev-plan { padding: 0.5rem 0.4rem; }
+.ev-offer-mini .ev-plan-price { font-size: clamp(1.4rem, 3vw, 1.9rem); }
 .ev-prize-teaser {
   display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 999px; text-decoration: none;
   color: #fff; font-size: 0.95rem; background: rgba(255, 216, 77, 0.16); border: 1px solid rgba(255, 216, 77, 0.75);
   transition: transform 0.2s var(--split-ease), box-shadow 0.2s;
 }
-.ev-prize-teaser strong { color: #ffe58a; }
+.ev-prize-teaser strong { color: #ffe58a; white-space: nowrap; }
+@media (max-width: 640px) { .ev-prize-teaser { display: inline-block; text-align: center; line-height: 1.45; } }
 .ev-prize-teaser:hover { transform: translateY(-2px); box-shadow: 0 0 20px rgba(255, 216, 77, 0.5); }
 
 /* Prêmios: pódio com 2º | 1º | 3º (o 1º mais alto, dourado e brilhando) */
@@ -641,6 +651,10 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-chip-late { --chip-bg: rgba(255, 255, 255, 0.08); --chip-line: rgba(255, 255, 255, 0.4); }
 .ev-chip-surprise { --chip-bg: rgba(255, 216, 77, 0.16); --chip-line: rgba(255, 216, 77, 0.7); }
 .ev-chip-meet { --chip-bg: rgba(110, 220, 255, 0.15); --chip-line: rgba(110, 220, 255, 0.65); }
+/* conversa extra: mesma família do encontro; com sala do Meet vira link */
+.ev-chip-talk { --chip-bg: rgba(110, 220, 255, 0.24); --chip-line: rgba(110, 220, 255, 0.9); }
+a.ev-chip-talk { text-decoration: none; cursor: pointer; transition: transform 0.2s var(--split-ease), box-shadow 0.2s; }
+a.ev-chip-talk:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 16px rgba(110, 220, 255, 0.7); }
 .ev-chip-extra { --chip-bg: rgba(255, 140, 180, 0.15); --chip-line: rgba(255, 140, 180, 0.6); }
 .ev-chip-video { --chip-bg: rgba(180, 77, 255, 0.28); --chip-line: rgba(214, 160, 255, 0.85); }
 /* teste de nivelamento: cor própria (laranja), diferente das atividades do dia, também no modo equipe */
@@ -867,6 +881,27 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-chip.is-missed { --chip-bg: rgba(255, 140, 180, 0.18); --chip-line: rgba(255, 140, 180, 0.7); }
 .ev-chip.is-locked, .ev-chip.is-closed { --chip-bg: rgba(255, 255, 255, 0.05); --chip-line: rgba(255, 255, 255, 0.25); color: rgba(255, 255, 255, 0.75); animation: none; }
 .ev-chip.is-label { cursor: default; }
+
+/* "Day X de 21" no calendário: só para quem entrou no evento */
+.ev-cal-progress { margin: 0.8rem auto 0; }
+.ev-cal-progress[hidden] { display: none; }
+.ev-me-today[hidden] { display: none; }
+
+/* Aguardando a equipe liberar o acesso */
+.ev-wait { width: min(94vw, 480px); text-align: center; }
+.ev-wait-icon { display: grid; place-items: center; width: 72px; height: 72px; margin: 0.3rem auto 0.6rem; border-radius: 50%; font-size: 2.4rem; background: rgba(255, 216, 77, 0.14); border: 1px solid rgba(255, 216, 77, 0.6); animation: ev-wait-spin 3s ease-in-out infinite; }
+@keyframes ev-wait-spin { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.ev-wait h2 { margin: 0 0 0.4rem; font-size: 1.5rem; }
+.ev-wait-text { margin: 0 0 1rem; color: rgba(255, 255, 255, 0.82); line-height: 1.5; }
+.ev-wait-steps { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.ev-wait-steps li { padding: 0.55rem 0.3rem; border-radius: 12px; font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15); }
+.ev-wait-steps li.is-done { color: #8ff0a8; border-color: rgba(110, 231, 140, 0.55); }
+.ev-wait-steps li.is-now { color: #fff; border-color: rgba(255, 216, 77, 0.8); background: rgba(255, 216, 77, 0.12); }
+.ev-wait-actions { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
+.ev-wait-zap { font-size: 1.05rem; padding: 0.85rem 1.4rem; }
+.ev-wait-actions .ev-wait-back { display: inline-block; margin: 0; }
+.ev-wait-hint { margin: 1rem 0 0; font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); }
+@media (prefers-reduced-motion: reduce) { .ev-wait-icon { animation: none; } }
 
 /* ---------- Cadastro flutuante (só nome e senha) ---------- */
 .ev-auth { width: min(94vw, 480px); }
@@ -1220,6 +1255,13 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-panel-review { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .ev-panel-review textarea { flex-basis: 100%; padding: 0.6rem 0.75rem; border-radius: 12px; font: inherit; font-size: 0.9rem; color: #fff; resize: vertical; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.28); }
 @media (max-width: 600px) { .ev-panel-subs { grid-template-columns: 1fr; } }
+/* Liberar acessos (só o administrador do evento) */
+.ev-panel-approve { border-color: rgba(255, 216, 77, 0.7); box-shadow: 0 0 24px rgba(255, 216, 77, 0.18); }
+.ev-panel-approve[hidden] { display: none; }
+.ev-panel-badge { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; margin-left: 0.3rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.85rem; color: #1a1030; background: #ffd84d; vertical-align: middle; }
+.ev-panel-approve-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.ev-panel-approve-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.ev-panel-approve-info { display: flex; flex-direction: column; gap: 0.15rem; }
 /* celular: logo e os botões do topo do painel cabem na linha, sem passar da borda */
 @media (max-width: 560px) {
   .ev-panel-page .ev-nav { gap: 0.5rem; padding-inline: 12px; }
