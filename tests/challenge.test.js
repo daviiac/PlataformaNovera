@@ -337,6 +337,9 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   assert.equal(cal.sideState(7, undefined), 'locked', 'sem entrar no evento, tudo travado');
   assert.equal(cal.sideState(1, -3), 'locked', 'antes do evento começar');
   assert.match(calJs, /if \(item\.type === 'talk' && me\.talkUrl\) \{ window\.open\(me\.talkUrl/);
+  // davi e profnovera: as salas vêm do servidor e abrem em qualquer dia
+  assert.match(calJs, /const hostLinks = isStaff \? await Novera\.api\('\/api\/event-admin\/talks'\)/);
+  assert.match(calJs, /const hostUrl = item\.type === 'talk' && hostLinks\?\.\[cell\.n\];\s*if \(hostUrl\) \{ window\.open\(hostUrl/);
   // layout: nada passa da tela no celular e no tablet
   const baseCss = fs.readFileSync(path.join(ROOT, 'public/css/styles.css'), 'utf8');
   assert.match(baseCss, /@media \(max-width: 1024px\) \{\s*\.topbar-inner \{ flex-wrap: wrap;[^}]*\}\s*\.nav \{ order: 3; flex: 1 0 100%; flex-wrap: wrap;/, 'tablet: menu da equipe em linha própria');
