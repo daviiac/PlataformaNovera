@@ -344,6 +344,11 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   const evCss = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
   assert.match(evCss, /\.ev-nav > \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/, 'só o "Voltar" do topo vai para a direita');
   assert.doesNotMatch(evCss, /\n  \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/);
+  // selos dos dias: ícone separado do texto e sem hifenização ("conversa-ção")
+  assert.match(calJs, /const setChip = \(b, label\) => \{[\s\S]{0,200}'ev-chip-ico'[\s\S]{0,80}'ev-chip-txt'/);
+  assert.doesNotMatch(calJs, /b\.textContent = /, 'texto dos selos sempre pelo setChip');
+  assert.match(evCss, /\.ev-cal-chips \.ev-chip \{[^}]*flex-direction: column;[^}]*hyphens: manual;/);
+  assert.doesNotMatch(evCss, /hyphens: auto/);
   // o calendário e o servidor concordam sobre quais dias têm atividade
   assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');
