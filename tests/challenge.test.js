@@ -322,11 +322,13 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   }
   assert.deepEqual(cal.dayPlan(6).map((i) => i.type), ['meet'], 'dia 6: encontro');
   assert.deepEqual(cal.dayPlan(13).map((i) => i.type), ['meet', 'talk'], 'dia 13: encontro + conversa extra');
-  // salas do Meet das conversas extras (15/01, 19/01 e 23/01): só no servidor, nunca no calendário público
+  // salas do Meet das conversas extras (15/01, 19/01, 23/01 e 27/01): só no servidor, nunca no calendário público
   const { TALK_LINKS } = require('../src/challenge-content');
   assert.deepEqual(TALK_LINKS, {
     5: 'https://meet.google.com/fqe-dayh-nws', 9: 'https://meet.google.com/cfe-wjeh-kon', 13: 'https://meet.google.com/sqe-frph-csx',
+    17: 'https://meet.google.com/urz-fnap-vqg',
   });
+  assert.deepEqual(Object.keys(TALK_LINKS).map(Number), cal.TALK_DAYS, 'toda conversa extra tem sala');
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
   assert.ok(!calJs.includes('meet.google.com'), 'link do Meet não fica no JS público');
   for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !i.url));
@@ -356,6 +358,19 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   assert.doesNotMatch(calJs, /b\.textContent = /, 'texto dos selos sempre pelo setChip');
   assert.match(evCss, /\.ev-cal-chips \.ev-chip \{[^}]*flex-direction: column;[^}]*hyphens: manual;/);
   assert.doesNotMatch(evCss, /hyphens: auto/);
+  // cada tipo com a sua cor, também no dia, feito ou travado; encontro e conversa extra nunca com a mesma cor
+  const rgbOf = (cls) => (evCss.match(new RegExp(`\\.ev-chip-${cls} \\{ --chip-rgb: ([\\d, ]+); \\}`)) || [])[1];
+  const typeColors = ['placement', 'link', 'surprise', 'meet', 'talk'].map(rgbOf);
+  assert.ok(typeColors.every(Boolean), 'todo tipo tem --chip-rgb');
+  assert.equal(new Set([...typeColors, (evCss.match(/\.ev-chip-late, \.ev-chip-extra \{ --chip-rgb: ([\d, ]+); \}/) || [])[1]]).size, 6, 'seis tipos, seis cores');
+  assert.notEqual(rgbOf('meet'), rgbOf('talk'));
+  assert.match(evCss, /\.ev-chip\.is-now \{ --chip-bg: rgba\(var\(--chip-rgb\), 0\.3\);/, 'hoje: a cor do próprio tipo');
+  assert.match(evCss, /\.ev-chip\.is-locked, \.ev-chip\.is-closed \{ --chip-bg: rgba\(var\(--chip-rgb\), 0\.07\);/, 'travado: a cor do tipo apagada');
+  const calHtml = fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8');
+  assert.match(calHtml, /class="ev-chip ev-chip-meet"><span>🗣️ Encontro de conversação<\/span>/);
+  assert.match(calHtml, /class="ev-chip ev-chip-talk"><span>🗣️ Conversa extra<\/span>/, 'legenda: conversa extra separada do encontro');
+  assert.match(calJs, /setChip\(b, n === 1 \? '📝 Teste de nivelamento' : '👀 Ver atividade'\)/, 'modo equipe: dia 1 com o nome do teste');
+  assert.ok(!calJs.includes('Ver o teste'));
   // o calendário e o servidor concordam sobre quais dias têm atividade
   assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');
@@ -385,7 +400,8 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   const css = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
   assert.match(css, /grid-template-areas: "side main rank"/);
   // teste de nivelamento com cor própria, também no modo equipe (is-now)
-  assert.match(css, /\.ev-chip-placement, \.ev-chip\.ev-chip-placement\.is-now \{[^}]*--chip-line: #ff9a4d/);
+  assert.match(css, /\.ev-chip-placement \{ --chip-rgb: 255, 154, 77; \}/, 'laranja');
+  assert.match(css, /\.ev-chip-placement, \.ev-chip\.ev-chip-placement\.is-now \{[^}]*--chip-line: rgb\(var\(--chip-rgb\)\)/);
 });
 
 test('cadastro do evento: "Já sou aluno" em destaque, texto curto e WhatsApp depois da inscrição', () => {

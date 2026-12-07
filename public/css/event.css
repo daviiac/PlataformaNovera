@@ -664,22 +664,24 @@ button.ev-cal-card:hover { transform: translateY(-3px); border-color: rgba(214, 
 
 /* Selos coloridos de vidro (tipo de atividade) */
 .ev-chip {
+  --chip-rgb: 255, 255, 255;
   display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.65rem; border-radius: 999px;
   font: inherit; font-size: 0.78rem; font-weight: 600; color: #fff; white-space: nowrap;
   border: 1px solid var(--chip-line, rgba(255, 255, 255, 0.3)); background: var(--chip-bg, rgba(255, 255, 255, 0.06));
 }
 button.ev-chip { cursor: pointer; transition: transform 0.2s var(--split-ease), box-shadow 0.2s; }
 button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 16px var(--chip-line); }
-.ev-chip-link { --chip-bg: rgba(110, 231, 140, 0.14); --chip-line: rgba(110, 231, 140, 0.6); }
-.ev-chip-late { --chip-bg: rgba(255, 255, 255, 0.08); --chip-line: rgba(255, 255, 255, 0.4); }
-.ev-chip-surprise { --chip-bg: rgba(255, 216, 77, 0.16); --chip-line: rgba(255, 216, 77, 0.7); }
-.ev-chip-meet { --chip-bg: rgba(110, 220, 255, 0.15); --chip-line: rgba(110, 220, 255, 0.65); }
-/* conversa extra: mesma família do encontro; no próprio dia abre a sala do Meet */
-.ev-chip-talk { --chip-bg: rgba(110, 220, 255, 0.24); --chip-line: rgba(110, 220, 255, 0.9); }
-.ev-chip-extra { --chip-bg: rgba(255, 140, 180, 0.15); --chip-line: rgba(255, 140, 180, 0.6); }
+/* cada tipo do calendário tem a sua cor (--chip-rgb), que continua em todos os estados: hoje, feito e travado */
+.ev-chip-placement { --chip-rgb: 255, 154, 77; }  /* teste de nivelamento: laranja */
+.ev-chip-link { --chip-rgb: 110, 231, 140; }      /* atividade do dia: verde */
+.ev-chip-late, .ev-chip-extra { --chip-rgb: 255, 140, 180; } /* atividade extra (recuperar o dia): rosa */
+.ev-chip-surprise { --chip-rgb: 255, 216, 77; }   /* atividade surpresa: amarelo */
+.ev-chip-meet { --chip-rgb: 110, 220, 255; }      /* encontro de conversação: azul-claro */
+.ev-chip-talk { --chip-rgb: 170, 140, 255; }      /* conversa extra: lilás (nunca a mesma cor do encontro) */
+.ev-chip-link, .ev-chip-late, .ev-chip-extra, .ev-chip-surprise, .ev-chip-meet, .ev-chip-talk { --chip-bg: rgba(var(--chip-rgb), 0.15); --chip-line: rgba(var(--chip-rgb), 0.65); }
 .ev-chip-video { --chip-bg: rgba(180, 77, 255, 0.28); --chip-line: rgba(214, 160, 255, 0.85); }
-/* teste de nivelamento: cor própria (laranja), diferente das atividades do dia, também no modo equipe */
-.ev-chip-placement, .ev-chip.ev-chip-placement.is-now { --chip-bg: rgba(255, 138, 61, 0.28); --chip-line: #ff9a4d; box-shadow: 0 0 14px rgba(255, 138, 61, 0.45); animation: ev-place-pulse 2.2s ease-out infinite; }
+/* teste de nivelamento: sempre em destaque, também no modo equipe */
+.ev-chip-placement, .ev-chip.ev-chip-placement.is-now { --chip-bg: rgba(var(--chip-rgb), 0.28); --chip-line: rgb(var(--chip-rgb)); box-shadow: 0 0 14px rgba(var(--chip-rgb), 0.45); animation: ev-place-pulse 2.2s ease-out infinite; }
 .ev-cal-legend .ev-chip-placement { animation: none; box-shadow: none; }
 @keyframes ev-place-pulse {
   0% { box-shadow: 0 0 0 0 rgba(255, 138, 61, 0.6); }
@@ -900,12 +902,18 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-cal-rule li span { font-size: 0.82rem; line-height: 1.4; color: rgba(255, 255, 255, 0.78); }
 body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur(5px); pointer-events: none; user-select: none; }
 
-/* estados do botão de atividade no calendário (o servidor diz a situação de cada dia) */
-.ev-chip.is-now { --chip-bg: rgba(110, 231, 140, 0.3); --chip-line: #6ee78c; box-shadow: 0 0 14px rgba(110, 231, 140, 0.55); animation: ev-glass-pulse 2.2s ease-out infinite; }
-.ev-chip.is-done { --chip-bg: rgba(110, 231, 140, 0.12); --chip-line: rgba(110, 231, 140, 0.45); }
-.ev-chip.is-recovered { --chip-bg: rgba(110, 220, 255, 0.12); --chip-line: rgba(110, 220, 255, 0.5); }
-.ev-chip.is-missed { --chip-bg: rgba(255, 140, 180, 0.18); --chip-line: rgba(255, 140, 180, 0.7); }
-.ev-chip.is-locked, .ev-chip.is-closed { --chip-bg: rgba(255, 255, 255, 0.05); --chip-line: rgba(255, 255, 255, 0.25); color: rgba(255, 255, 255, 0.75); animation: none; }
+/* estados do selo no calendário (o servidor diz a situação de cada dia): mudam a força da cor, não a cor do tipo */
+.ev-chip.is-now { --chip-bg: rgba(var(--chip-rgb), 0.3); --chip-line: rgb(var(--chip-rgb)); box-shadow: 0 0 14px rgba(var(--chip-rgb), 0.55); animation: ev-chip-pulse 2.2s ease-out infinite; }
+.ev-chip.is-done { --chip-bg: rgba(var(--chip-rgb), 0.12); --chip-line: rgba(var(--chip-rgb), 0.45); }
+/* dia perdido ("Recuperar") e recuperado: cor da atividade extra */
+.ev-chip.is-recovered { --chip-rgb: 255, 140, 180; --chip-bg: rgba(var(--chip-rgb), 0.12); --chip-line: rgba(var(--chip-rgb), 0.5); }
+.ev-chip.is-missed { --chip-rgb: 255, 140, 180; --chip-bg: rgba(var(--chip-rgb), 0.2); --chip-line: rgba(var(--chip-rgb), 0.75); }
+/* travado ou encerrado: a cor do tipo bem apagada, com o cadeado */
+.ev-chip.is-locked, .ev-chip.is-closed { --chip-bg: rgba(var(--chip-rgb), 0.07); --chip-line: rgba(var(--chip-rgb), 0.35); color: rgba(255, 255, 255, 0.75); animation: none; box-shadow: none; }
+@keyframes ev-chip-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(var(--chip-rgb), 0.6); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(var(--chip-rgb), 0); }
+}
 /* selo travado ou encerrado: sem o salto do hover */
 button.ev-chip.is-locked:hover, button.ev-chip.is-closed:hover { transform: none; box-shadow: none; }
 
