@@ -449,6 +449,13 @@
       }
     });
 
+    // na espera o botão "Sair" do topo fica atrás da janela: este link sai da inscrição e volta ao cadastro
+    $('cal-wait-other').addEventListener('click', async () => {
+      await Novera.api('/api/event/p/logout', { method: 'POST' }).catch(() => {});
+      await refresh();
+      openAuth();
+    });
+
     $('cal-me-logout').addEventListener('click', async () => {
       if (staffMode) {
         // equipe: sai da conta da plataforma e a página volta a pedir o passaporte

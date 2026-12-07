@@ -396,8 +396,8 @@ test('página do evento: prêmios em pódio e preço (aluno Novera grátis, R$ 4
   assert.equal(offers.length, 2);
   for (const [i, id] of [[0, 'ev-apply-hero'], [1, 'ev-apply-final']]) {
     const o = offers[i].slice(0, offers[i].indexOf('ev-offer-note'));
-    assert.match(o, /💜 Aluno Novera<\/span>\s*<strong class="ev-plan-price">GRÁTIS<\/strong>/);
-    assert.match(o, /Ainda não é aluno\?<\/span>\s*<span class="ev-plan-lead">Participe por apenas<\/span>\s*<strong class="ev-plan-price"><small>R\$<\/small>49<small>,90<\/small><span class="ev-plan-bang">!<\/span><\/strong>/);
+    assert.match(o, /💜 Já é aluno Novera\?<\/span>\s*<span class="ev-plan-lead">Seu passaporte é<\/span>\s*<strong class="ev-plan-price">GRÁTIS<\/strong>\s*<\/div>\s*<span class="ev-plan-or" aria-hidden="true">ou<\/span>/);
+    assert.match(o, /Ainda não é aluno\?<\/span>\s*<span class="ev-plan-lead">Participe por apenas<\/span>\s*<strong class="ev-plan-price"><small>R\$<\/small>49<small>,90<\/small><\/strong>/);
     assert.ok(o.indexOf('ev-offer-plans') < o.indexOf(`id="${id}"`), 'botão separado, abaixo dos valores');
     assert.ok(o.includes(`id="${id}"`), `${id} dentro da oferta`);
   }
@@ -408,7 +408,14 @@ test('página do evento: prêmios em pódio e preço (aluno Novera grátis, R$ 4
   assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /id="cal-progress" hidden/);
   const homeJs = fs.readFileSync(path.join(ROOT, 'public/js/home-split.js'), 'utf8');
   assert.match(homeJs, /'ev-offer ev-offer-mini'/, 'a oferta também aparece na tela inicial');
-  assert.match(homeJs, /'💜 Aluno Novera', 'GRÁTIS'/);
+  assert.match(homeJs, /'💜 Já é aluno Novera\?', 'GRÁTIS', 'Seu passaporte é'/);
+  // topo explica que é um desafio de aulas de inglês
+  assert.match(page, /Um desafio de <strong>aulas de inglês<\/strong>/);
+  assert.equal((page.match(/<li><span class="ev-hero-fact-icon"/g) || []).length, 3, 'três destaques no topo');
+  assert.ok(!page.includes('Novidade chegando'), 'selo antigo saiu');
+  // na tela de espera dá para sair e refazer o cadastro
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /id="cal-wait-other">Não é você\? Fazer outra inscrição</);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8'), /'cal-wait-other'\)\.addEventListener\('click', async \(\) => \{\s*await Novera\.api\('\/api\/event\/p\/logout'/);
   // ícone da Novera na aba do navegador, em todas as páginas
   for (const dir of ['public', 'views']) {
     for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.html'))) {
