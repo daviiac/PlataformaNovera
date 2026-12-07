@@ -86,6 +86,11 @@
     if (text != null) n.textContent = text;
     return n;
   };
+  /** Selo do dia: ícone fixo à esquerda e o texto ao lado (o texto quebra só entre palavras). */
+  const setChip = (b, label) => {
+    const cut = label.indexOf(' ');
+    b.replaceChildren(el('span', 'ev-chip-ico', label.slice(0, cut)), el('span', 'ev-chip-txt', label.slice(cut + 1)));
+  };
   const showModal = (d) => { if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); } };
   const ddmm = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
 
@@ -152,14 +157,16 @@
       cell.plan.forEach((item) => {
         // encontro, surpresa e conversa extra: travados fora do próprio dia (ver paint e onSide)
         if (item.type === 'meet' || item.type === 'surprise' || item.type === 'talk') {
-          const s = el('button', `ev-chip ev-chip-${item.type}`, item.label);
+          const s = el('button', `ev-chip ev-chip-${item.type}`);
+          setChip(s, item.label);
           s.type = 'button';
           s.addEventListener('click', () => onSide(item, cell));
           sideChips.push({ b: s, item, n: cell.n });
           chips.appendChild(s);
           return;
         }
-        const b = el('button', `ev-chip ev-chip-${item.type === 'placement' ? 'placement' : item.type}`, item.label);
+        const b = el('button', `ev-chip ev-chip-${item.type === 'placement' ? 'placement' : item.type}`);
+        setChip(b, item.label);
         b.type = 'button';
         b.addEventListener('click', () => onChip(item.type, cell));
         if (item.type === 'link' || item.type === 'placement') taskChips.set(cell.n, b);
@@ -234,20 +241,20 @@
         if (st === 'closed') b.classList.add('is-closed');
         if (st === 'today') b.classList.add('is-now');
         const open = st === 'today' && item.type === 'talk' && me?.talkUrl;
-        b.textContent = st === 'locked' ? `🔒 ${item.label.replace(/^\S+\s/, '')}` : `${item.label}${open ? ' ↗' : ''}`;
+        setChip(b, st === 'locked' ? `🔒 ${item.label.replace(/^\S+\s/, '')}` : `${item.label}${open ? ' ↗' : ''}`);
         b.title = open ? 'Entrar na sala do Google Meet' : '';
       });
       taskChips.forEach((b, n) => {
         if (staffMode) {
           b.classList.remove('is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
           b.classList.add('is-now');
-          b.textContent = n === 1 ? '📝 Ver o teste' : '👀 Ver atividade';
+          setChip(b, n === 1 ? '📝 Ver o teste' : '👀 Ver atividade');
           return;
         }
         const st = chipState(me?.days?.[n]);
         b.classList.remove('is-now', 'is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
         b.classList.add(st.cls);
-        b.textContent = n === 1 && st.action === 'open' ? '📝 Fazer o teste' : (n === 1 && st.action === 'locked' ? '📝 Teste de nivelamento' : st.label);
+        setChip(b, n === 1 && st.action === 'open' ? '📝 Fazer o teste' : (n === 1 && st.action === 'locked' ? '📝 Teste de nivelamento' : st.label));
       });
       const extras = me?.extras || [];
       $('cal-late-sub').textContent = extras.length ? `Você tem ${extras.length} ${extras.length === 1 ? 'dia' : 'dias'} para recuperar →` : 'Então faça a atividade extra →';
