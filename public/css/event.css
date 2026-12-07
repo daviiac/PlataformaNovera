@@ -446,28 +446,38 @@ html.split-open, html.split-open body { overflow: hidden; }
 .ev-h2 { margin: 0.35rem 0 0.5rem; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.015em; color: var(--ev-ink); }
 .ev-sub { margin: 0 0 1.4rem; color: var(--ev-muted); font-size: 1.02rem; max-width: 60ch; }
 
-/* Oferta (fundo roxo): dois valores grandes lado a lado e o botão logo abaixo */
-.ev-offer {
-  width: min(100%, 520px); display: flex; flex-direction: column; align-items: stretch; gap: 0.75rem;
-  padding: 1rem; border-radius: 22px; color: #fff; text-align: center;
-  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 216, 77, 0.55); box-shadow: 0 0 30px rgba(255, 216, 77, 0.16);
+/* Oferta (fundo roxo): o valor em destaque, "grátis" menor ao lado e o botão separado, logo abaixo */
+.ev-offer { width: min(100%, 520px); display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; color: #fff; text-align: center; }
+.ev-offer-plans { display: grid; grid-template-columns: 1fr 1.7fr; gap: 0.6rem; align-items: stretch; }
+.ev-plan { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; padding: 0.75rem 0.6rem; border-radius: 16px; }
+.ev-plan-who { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.ev-plan-lead { font-size: 0.82rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.ev-plan-price { font-weight: 900; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+.ev-plan-price small { font-size: 0.42em; font-weight: 800; vertical-align: 0.95em; margin: 0 0.06em; }
+.ev-plan-bang { font-size: 0.6em; margin-left: 0.04em; }
+.ev-plan-free { background: rgba(110, 231, 140, 0.1); border: 1px solid rgba(110, 231, 140, 0.45); }
+.ev-plan-free .ev-plan-who { opacity: 0.85; }
+.ev-plan-free .ev-plan-price { font-size: clamp(1.1rem, 2.4vw, 1.35rem); color: #8ff0a8; }
+.ev-plan-paid { background: linear-gradient(140deg, rgba(255, 216, 77, 0.26), rgba(255, 216, 77, 0.08)); border: 1px solid rgba(255, 216, 77, 0.85); box-shadow: 0 0 26px rgba(255, 216, 77, 0.22); }
+.ev-plan-paid .ev-plan-who { color: #ffe58a; }
+.ev-plan-paid .ev-plan-price { font-size: clamp(2.6rem, 6vw, 3.4rem); color: #ffe58a; text-shadow: 0 0 22px rgba(255, 216, 77, 0.5); }
+/* botão sólido e vivo: o primeiro lugar onde o olho cai */
+.ev-btn.ev-offer-cta {
+  justify-content: center; width: 100%; font-size: 1.25rem; font-weight: 800; padding: 1.05rem 1.2rem; color: #fff; border: 0;
+  background: linear-gradient(135deg, #c063ff, #8a2cff 55%, #5d17e6);
+  box-shadow: 0 14px 34px -10px rgba(160, 60, 255, 0.95), 0 0 0 3px rgba(214, 160, 255, 0.28);
+  animation: ev-cta-pulse 2.4s ease-in-out infinite;
 }
-.ev-offer-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.ev-plan { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; padding: 0.75rem 0.5rem; border-radius: 16px; }
-.ev-plan-who { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; opacity: 0.9; }
-.ev-plan-price { font-size: clamp(1.9rem, 4vw, 2.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
-.ev-plan-price small { font-size: 0.45em; font-weight: 800; vertical-align: 0.9em; margin: 0 0.08em; }
-.ev-plan-free { background: linear-gradient(140deg, rgba(110, 231, 140, 0.22), rgba(110, 231, 140, 0.08)); border: 1px solid rgba(110, 231, 140, 0.7); }
-.ev-plan-free .ev-plan-price { color: #8ff0a8; text-shadow: 0 0 18px rgba(110, 231, 140, 0.45); }
-.ev-plan-paid { background: linear-gradient(140deg, rgba(255, 216, 77, 0.24), rgba(255, 216, 77, 0.08)); border: 1px solid rgba(255, 216, 77, 0.8); }
-.ev-plan-paid .ev-plan-price { color: #ffe58a; text-shadow: 0 0 18px rgba(255, 216, 77, 0.45); }
-.ev-offer-cta { justify-content: center; width: 100%; font-size: 1.12rem; padding: 0.95rem 1.2rem; }
-.ev-offer-note { font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.75); }
+.ev-btn.ev-offer-cta:hover { background: linear-gradient(135deg, #cd7dff, #9a3fff 55%, #6a22f0); box-shadow: 0 18px 40px -10px rgba(170, 70, 255, 1), 0 0 0 4px rgba(214, 160, 255, 0.4); }
+@keyframes ev-cta-pulse { 0%, 100% { box-shadow: 0 14px 34px -10px rgba(160, 60, 255, 0.95), 0 0 0 3px rgba(214, 160, 255, 0.28); } 50% { box-shadow: 0 14px 40px -6px rgba(180, 80, 255, 1), 0 0 0 7px rgba(214, 160, 255, 0.12); } }
+@media (prefers-reduced-motion: reduce) { .ev-btn.ev-offer-cta { animation: none; } }
+@media (max-width: 480px) { .ev-btn.ev-offer-cta { font-size: 1.08rem; padding: 0.95rem 0.8rem; white-space: nowrap; } }
+.ev-offer-note { margin-top: -0.4rem; font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.75); }
 .ev-final .ev-offer { margin: 0 auto; }
 /* na home (lado do evento) a oferta fica compacta e sem botão próprio */
-.ev-offer-mini { width: min(100%, 420px); padding: 0.6rem; gap: 0; }
+.ev-offer-mini { width: min(100%, 420px); gap: 0; }
 .ev-offer-mini .ev-plan { padding: 0.5rem 0.4rem; }
-.ev-offer-mini .ev-plan-price { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+.ev-offer-mini .ev-plan-paid .ev-plan-price { font-size: clamp(1.8rem, 4vw, 2.4rem); }
 .ev-prize-teaser {
   display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 999px; text-decoration: none;
   color: #fff; font-size: 0.95rem; background: rgba(255, 216, 77, 0.16); border: 1px solid rgba(255, 216, 77, 0.75);

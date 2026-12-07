@@ -397,7 +397,8 @@ test('página do evento: prêmios em pódio e preço (aluno Novera grátis, R$ 4
   for (const [i, id] of [[0, 'ev-apply-hero'], [1, 'ev-apply-final']]) {
     const o = offers[i].slice(0, offers[i].indexOf('ev-offer-note'));
     assert.match(o, /💜 Aluno Novera<\/span>\s*<strong class="ev-plan-price">GRÁTIS<\/strong>/);
-    assert.match(o, /Não é aluno\?<\/span>\s*<strong class="ev-plan-price"><small>R\$<\/small>49<small>,90<\/small><\/strong>/);
+    assert.match(o, /Ainda não é aluno\?<\/span>\s*<span class="ev-plan-lead">Participe por apenas<\/span>\s*<strong class="ev-plan-price"><small>R\$<\/small>49<small>,90<\/small><span class="ev-plan-bang">!<\/span><\/strong>/);
+    assert.ok(o.indexOf('ev-offer-plans') < o.indexOf(`id="${id}"`), 'botão separado, abaixo dos valores');
     assert.ok(o.includes(`id="${id}"`), `${id} dentro da oferta`);
   }
   assert.ok(!page.includes('ev-price'), 'o bloco antigo de preço saiu');

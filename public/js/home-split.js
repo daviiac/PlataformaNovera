@@ -222,17 +222,19 @@
     });
 
     // preço: aluno Novera não paga; quem não é aluno garante a vaga por R$ 49,90
-    const plan = (cls, who, value) => {
+    const plan = (cls, who, value, lead) => {
       const box = el('div', `ev-plan ${cls}`);
       const big = el('strong', 'ev-plan-price');
       if (typeof value === 'string') big.textContent = value;
-      else big.append(el('small', null, 'R$'), value[0], el('small', null, value[1]));
-      box.append(el('span', 'ev-plan-who', who), big);
+      else big.append(el('small', null, 'R$'), value[0], el('small', null, value[1]), el('span', 'ev-plan-bang', '!'));
+      box.append(el('span', 'ev-plan-who', who));
+      if (lead) box.appendChild(el('span', 'ev-plan-lead', lead));
+      box.appendChild(big);
       return box;
     };
     const price = el('div', 'ev-offer ev-offer-mini');
     const plans = el('div', 'ev-offer-plans');
-    plans.append(plan('ev-plan-free', '💜 Aluno Novera', 'GRÁTIS'), plan('ev-plan-paid', 'Não é aluno?', ['49', ',90']));
+    plans.append(plan('ev-plan-free', '💜 Aluno Novera', 'GRÁTIS'), plan('ev-plan-paid', 'Ainda não é aluno?', ['49', ',90'], 'Participe por apenas'));
     price.appendChild(plans);
 
     const cta = el('span', 'split-cta split-cta-event');
