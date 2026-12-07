@@ -901,6 +901,16 @@ function extraFor(missedDay) {
 /** Dias que têm atividade valendo ponto (o dia 1 é o teste de nivelamento). */
 const TASK_DAYS = [1, ...Object.keys(DAYS).map(Number)].sort((a, b) => a - b);
 
+/**
+ * Sala do Google Meet de cada conversa extra (Day 5 = 15/01, Day 9 = 19/01, Day 13 = 23/01).
+ * Fica só no servidor: o participante recebe o link apenas no próprio dia (em /me).
+ */
+const TALK_LINKS = {
+  5: 'https://meet.google.com/fqe-dayh-nws',
+  9: 'https://meet.google.com/cfe-wjeh-kon',
+  13: 'https://meet.google.com/sqe-frph-csx',
+};
+
 /** Junta as partes "all" e da faixa: blocos de "all" primeiro, tarefa da faixa (ou de "all"). */
 function tierContent(day, tier) {
   const d = DAYS[day];
@@ -997,5 +1007,5 @@ function checkSubmission(task, body, tier) {
 }
 
 module.exports = {
-  TIERS, TIER_LABELS, tierOf, DAYS, EXTRAS, TASK_DAYS, extraFor, tierContent, publicDay, publicTask, checkSubmission, words,
+  TIERS, TIER_LABELS, tierOf, DAYS, EXTRAS, TASK_DAYS, TALK_LINKS, extraFor, tierContent, publicDay, publicTask, checkSubmission, words,
 };

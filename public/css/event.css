@@ -483,6 +483,12 @@ html.split-open, html.split-open body { overflow: hidden; }
 /* na home (lado do evento) a oferta fica compacta e sem botão próprio */
 .ev-offer-mini { width: min(100%, 420px); gap: 0; }
 .ev-offer-mini .ev-plan { padding: 0.3rem 0.2rem; }
+.ev-offer-mini .ev-offer-plans { grid-template-columns: 1fr auto 1fr; gap: 0.6rem; }
+/* celular: letras pequenas um pouco menores, para "Seu passaporte é" não quebrar no meio */
+@media (max-width: 480px) {
+  .ev-plan-who { font-size: 0.7rem; }
+  .ev-plan-lead { font-size: 0.76rem; }
+}
 .ev-offer-mini .ev-plan-free .ev-plan-price { font-size: clamp(1.2rem, 2.4vw, 1.5rem); }
 .ev-offer-mini .ev-plan-paid .ev-plan-price { font-size: clamp(1.8rem, 4vw, 2.4rem); }
 .ev-prize-teaser {
@@ -668,10 +674,8 @@ button.ev-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 
 .ev-chip-late { --chip-bg: rgba(255, 255, 255, 0.08); --chip-line: rgba(255, 255, 255, 0.4); }
 .ev-chip-surprise { --chip-bg: rgba(255, 216, 77, 0.16); --chip-line: rgba(255, 216, 77, 0.7); }
 .ev-chip-meet { --chip-bg: rgba(110, 220, 255, 0.15); --chip-line: rgba(110, 220, 255, 0.65); }
-/* conversa extra: mesma família do encontro; com sala do Meet vira link */
+/* conversa extra: mesma família do encontro; no próprio dia abre a sala do Meet */
 .ev-chip-talk { --chip-bg: rgba(110, 220, 255, 0.24); --chip-line: rgba(110, 220, 255, 0.9); }
-a.ev-chip-talk { text-decoration: none; cursor: pointer; transition: transform 0.2s var(--split-ease), box-shadow 0.2s; }
-a.ev-chip-talk:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 16px rgba(110, 220, 255, 0.7); }
 .ev-chip-extra { --chip-bg: rgba(255, 140, 180, 0.15); --chip-line: rgba(255, 140, 180, 0.6); }
 .ev-chip-video { --chip-bg: rgba(180, 77, 255, 0.28); --chip-line: rgba(214, 160, 255, 0.85); }
 /* teste de nivelamento: cor própria (laranja), diferente das atividades do dia, também no modo equipe */
@@ -897,7 +901,8 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 .ev-chip.is-recovered { --chip-bg: rgba(110, 220, 255, 0.12); --chip-line: rgba(110, 220, 255, 0.5); }
 .ev-chip.is-missed { --chip-bg: rgba(255, 140, 180, 0.18); --chip-line: rgba(255, 140, 180, 0.7); }
 .ev-chip.is-locked, .ev-chip.is-closed { --chip-bg: rgba(255, 255, 255, 0.05); --chip-line: rgba(255, 255, 255, 0.25); color: rgba(255, 255, 255, 0.75); animation: none; }
-.ev-chip.is-label { cursor: default; }
+/* selo travado ou encerrado: sem o salto do hover */
+button.ev-chip.is-locked:hover, button.ev-chip.is-closed:hover { transform: none; box-shadow: none; }
 
 /* "Day X de 21" no calendário: só para quem entrou no evento */
 .ev-cal-progress { margin: 0.8rem auto 0; }
@@ -1187,7 +1192,8 @@ body.ev-cal-locked .ev-cal-body, body.ev-cal-locked .ev-cal-level { filter: blur
 
 @media (max-width: 900px) {
   .ev-nav-links { display: none; }
-  .ev-back:not(.ev-logout) { margin-left: auto; }
+  /* só no topo: empurra o "Voltar" para a direita (os outros botões .ev-back, como o da tela de espera, ficam onde estão) */
+  .ev-nav > .ev-back:not(.ev-logout) { margin-left: auto; }
   .ev-hero { padding: 130px 16px 80px; }
   .ev-card { padding: 1.5rem; }
   .ev-steps, .ev-rules { grid-template-columns: 1fr; }

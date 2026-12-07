@@ -402,10 +402,16 @@ th { color: var(--dim); font-weight: 500; font-size: 0.72rem; text-transform: up
   .admin-grid { grid-template-columns: 1fr; }
   .inline-form { grid-template-columns: 1fr; }
 }
+/* Tablet: o menu (que na equipe tem 6 itens) desce para uma linha própria, e "nível · nome · Sair" não passa da tela */
+@media (max-width: 1024px) {
+  .topbar-inner { flex-wrap: wrap; gap: 0.4rem 0.8rem; justify-content: space-between; }
+  .nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; border-top: 1px solid var(--line); padding-top: 0.35rem; }
+  .nav a { white-space: nowrap; }
+}
 @media (max-width: 640px) {
   .topbar { padding: 8px 8px 0; }
   .topbar-inner { flex-wrap: wrap; gap: 0.4rem 0.5rem; justify-content: space-between; }
-  .nav { order: 3; flex: 1 0 100%; justify-content: flex-start; overflow-x: auto; border-top: 1px solid var(--line); padding-top: 0.35rem; }
+  .nav { order: 3; flex: 1 0 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; border-top: 1px solid var(--line); padding-top: 0.35rem; }
   .user-box .name, .user-box .tag { display: none; }
   .level-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
   .level-tab { padding: 0.7rem; }
@@ -485,6 +491,8 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 640px) {
   /* Topo enxuto: marca + nível + Sair. O menu vai para baixo. */
   body.has-tabbar .nav { display: none; }
+  /* botão com texto longo quebra a linha em vez de passar da tela (e empurrar a página para o lado) */
+  .btn { white-space: normal; text-align: center; max-width: 100%; }
   body.has-tabbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .topbar-inner { flex-wrap: nowrap; padding: 0.45rem 0.55rem 0.45rem 0.7rem; }
   .brand-logo { height: 34px; }

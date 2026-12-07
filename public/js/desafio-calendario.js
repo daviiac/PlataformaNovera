@@ -2,7 +2,8 @@
    Botão "Iniciar o evento" (acima do calendário): vídeo de boas-vindas (o administrador envia por aqui).
    Dia 1: teste de nivelamento, liberado desde o cadastro. Outros dias com atividade: abrem só no próprio dia (o servidor decide).
    Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade + atividade surpresa (só o nome).
-   Dias 5, 9 e 17: atividade + conversa extra (só o nome).
+   Dias 5, 9, 13 e 17: conversa extra. Encontros, surpresas e conversas ficam travados fora do próprio dia;
+   a sala do Meet da conversa extra vem do servidor só no dia (me.talkUrl).
    Dia que passou sem entrega: recupera com uma atividade extra (0,5 ponto).
    05/02 (25 dias depois do início): resultado do desafio. */
 (function (root) {
@@ -13,12 +14,6 @@
   const MEET_DAYS = [6, 13];
   const SURPRISE_DAYS = [7, 14, 18];
   const TALK_DAYS = [5, 9, 13, 17]; // conversa extra, além do que o dia já tem (15/01, 19/01, 23/01 e 27/01)
-  /** Sala do Google Meet de cada conversa extra (15/01, 19/01 e 23/01). */
-  const TALK_LINKS = {
-    5: 'https://meet.google.com/fqe-dayh-nws',
-    9: 'https://meet.google.com/cfe-wjeh-kon',
-    13: 'https://meet.google.com/sqe-frph-csx',
-  };
   const TASK_DAYS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
   /** Depois da inscrição: WhatsApp da Novera com a mensagem pronta para garantir o passaporte. */
@@ -34,11 +29,7 @@
     if (MEET_DAYS.includes(n)) items.push({ type: 'meet', label: '🗣️ Encontro de conversação' });
     else if (TASK_DAYS.includes(n)) items.push({ type: 'link', label: '▶ Atividade' });
     if (SURPRISE_DAYS.includes(n)) items.push({ type: 'surprise', label: '😮 Atividade surpresa' });
-    if (TALK_DAYS.includes(n)) {
-      const talk = { type: 'talk', label: '🗣️ Conversa extra' };
-      if (TALK_LINKS[n]) talk.url = TALK_LINKS[n];
-      items.push(talk);
-    }
+    if (TALK_DAYS.includes(n)) items.push({ type: 'talk', label: '🗣️ Conversa extra' });
     return items;
   }
 
@@ -74,7 +65,17 @@
     }
   }
 
-  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TALK_DAYS, TALK_LINKS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, WHATSAPP_URL, dayPlan, calendarCells, chipState };
+  /**
+   * Encontro, surpresa e conversa extra só valem no próprio dia: antes ficam travados, depois encerrados.
+   * Sem dia de hoje (não entrou no evento) tudo fica travado.
+   */
+  function sideState(n, today) {
+    if (!Number.isInteger(today)) return 'locked';
+    if (n === today) return 'today';
+    return n > today ? 'locked' : 'closed';
+  }
+
+  const logic = { TOTAL, MEET_DAYS, SURPRISE_DAYS, TALK_DAYS, TASK_DAYS, RESULT_OFFSET, WEEKDAYS_EN, WHATSAPP_URL, dayPlan, calendarCells, chipState, sideState };
   if (typeof module !== 'undefined' && module.exports) { module.exports = logic; return; }
 
   // ---------------------------------------------------------------- navegador
@@ -125,6 +126,7 @@
     const dayCells = [];
     const taskChips = new Map(); // dia → botão da atividade
     const cellOf = new Map();
+    const sideChips = []; // encontro, surpresa e conversa extra: abrem só no próprio dia
     calendarCells(start).forEach((cell, idx) => {
       const li = el('li', cell.blank ? 'ev-cal-day is-blank' : 'ev-cal-day');
       li.style.setProperty('--i', idx);
@@ -148,18 +150,15 @@
       }
       const chips = el('div', 'ev-cal-chips');
       cell.plan.forEach((item) => {
-        // conversa extra com sala marcada: abre o Google Meet em outra aba
-        if (item.type === 'talk' && item.url) {
-          const a = el('a', 'ev-chip ev-chip-talk is-link', `${item.label} ↗`);
-          a.href = item.url;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.title = 'Entrar na sala do Google Meet';
-          chips.appendChild(a);
+        // encontro, surpresa e conversa extra: travados fora do próprio dia (ver paint e onSide)
+        if (item.type === 'meet' || item.type === 'surprise' || item.type === 'talk') {
+          const s = el('button', `ev-chip ev-chip-${item.type}`, item.label);
+          s.type = 'button';
+          s.addEventListener('click', () => onSide(item, cell));
+          sideChips.push({ b: s, item, n: cell.n });
+          chips.appendChild(s);
           return;
         }
-        // encontros, surpresas e conversas sem sala: só o nome, sem link
-        if (item.type === 'meet' || item.type === 'surprise' || item.type === 'talk') { chips.appendChild(el('span', `ev-chip ev-chip-${item.type} is-label`, item.label)); return; }
         const b = el('button', `ev-chip ev-chip-${item.type === 'placement' ? 'placement' : item.type}`, item.label);
         b.type = 'button';
         b.addEventListener('click', () => onChip(item.type, cell));
@@ -193,6 +192,26 @@
       NoveraActivity.open({ mode: 'daily', day: cell.n, dateLabel: ddmm(cell.date), me, onChange: refresh });
     }
 
+    // nome de cada selo nas mensagens
+    const SIDE_NAME = { meet: 'o encontro de conversação', surprise: 'a atividade surpresa', talk: 'a conversa extra' };
+    const SIDE_TODAY = {
+      meet: '🗣️ Hoje tem encontro de conversação! O link chega no grupo do WhatsApp.',
+      surprise: '😮 Hoje tem atividade surpresa! O desafio é revelado no grupo do WhatsApp.',
+      talk: '🗣️ Hoje tem conversa extra! O link da sala chega no grupo do WhatsApp.',
+    };
+
+    function onSide(item, cell) {
+      const what = SIDE_NAME[item.type];
+      if (staffMode) { say(`👀 Modo equipe: ${what} do Day ${cell.n} abre para os alunos só em ${ddmm(cell.date)}.`); return; }
+      if (!me) { openAuth(); return; }
+      const st = sideState(cell.n, me.today);
+      if (st === 'locked') { say(`🔒 Day ${cell.n}: ${what} abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
+      if (st === 'closed') { say(`Day ${cell.n}: ${what} já passou.`); return; }
+      // hoje: a conversa extra com sala abre o Google Meet em outra aba
+      if (item.type === 'talk' && me.talkUrl) { window.open(me.talkUrl, '_blank', 'noopener'); return; }
+      say(SIDE_TODAY[item.type]);
+    }
+
     async function savePlacement(r) {
       try {
         await Novera.api('/api/event/p/days/1/level', { method: 'POST', body: { level: r.code, correct: r.correct, total: r.total } });
@@ -207,6 +226,16 @@
         li.classList.toggle('is-past', Boolean(today) && n < today);
         li.classList.toggle('is-today', n === today);
         if (n === today) li.setAttribute('aria-current', 'date'); else li.removeAttribute('aria-current');
+      });
+      sideChips.forEach(({ b, item, n }) => {
+        const st = staffMode ? 'staff' : sideState(n, today);
+        b.classList.remove('is-now', 'is-locked', 'is-closed');
+        if (st === 'locked') b.classList.add('is-locked');
+        if (st === 'closed') b.classList.add('is-closed');
+        if (st === 'today') b.classList.add('is-now');
+        const open = st === 'today' && item.type === 'talk' && me?.talkUrl;
+        b.textContent = st === 'locked' ? `🔒 ${item.label.replace(/^\S+\s/, '')}` : `${item.label}${open ? ' ↗' : ''}`;
+        b.title = open ? 'Entrar na sala do Google Meet' : '';
       });
       taskChips.forEach((b, n) => {
         if (staffMode) {

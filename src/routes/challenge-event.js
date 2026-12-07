@@ -250,6 +250,8 @@ participantRouter.get('/me', loadEvent, requireAccount, ah(async (req, res) => {
     points: subs.reduce((sum, s) => sum + s.half_points, 0) / 2,
     days,
     extras: Object.entries(days).filter(([, st]) => st === 'missed').map(([n]) => Number(n)),
+    // sala da conversa extra: só no próprio dia (nos outros dias o selo fica travado)
+    talkUrl: C.TALK_LINKS[req.today] || null,
   });
 }));
 

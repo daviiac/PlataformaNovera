@@ -322,14 +322,28 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   }
   assert.deepEqual(cal.dayPlan(6).map((i) => i.type), ['meet'], 'dia 6: encontro');
   assert.deepEqual(cal.dayPlan(13).map((i) => i.type), ['meet', 'talk'], 'dia 13: encontro + conversa extra');
-  // salas do Meet das conversas extras (15/01, 19/01 e 23/01)
-  assert.equal(cal.dayPlan(5)[1].url, 'https://meet.google.com/fqe-dayh-nws');
-  assert.equal(cal.dayPlan(9)[1].url, 'https://meet.google.com/cfe-wjeh-kon');
-  assert.equal(cal.dayPlan(13)[1].url, 'https://meet.google.com/sqe-frph-csx');
-  assert.equal(cal.dayPlan(17)[1].url, undefined, '27/01 ainda sem sala');
-  // encontros e surpresas: só o nome; conversa extra com sala vira link em nova aba
+  // salas do Meet das conversas extras (15/01, 19/01 e 23/01): só no servidor, nunca no calendário público
+  const { TALK_LINKS } = require('../src/challenge-content');
+  assert.deepEqual(TALK_LINKS, {
+    5: 'https://meet.google.com/fqe-dayh-nws', 9: 'https://meet.google.com/cfe-wjeh-kon', 13: 'https://meet.google.com/sqe-frph-csx',
+  });
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
-  assert.match(calJs, /item\.type === 'meet' \|\| item\.type === 'surprise' \|\| item\.type === 'talk'\) \{ chips\.appendChild\(el\('span'/);
+  assert.ok(!calJs.includes('meet.google.com'), 'link do Meet não fica no JS público');
+  for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !i.url));
+  // encontro, surpresa e conversa extra: travados antes do dia, abertos só no dia, encerrados depois
+  assert.equal(cal.sideState(7, 6), 'locked');
+  assert.equal(cal.sideState(7, 7), 'today');
+  assert.equal(cal.sideState(7, 8), 'closed');
+  assert.equal(cal.sideState(7, undefined), 'locked', 'sem entrar no evento, tudo travado');
+  assert.equal(cal.sideState(1, -3), 'locked', 'antes do evento começar');
+  assert.match(calJs, /if \(item\.type === 'talk' && me\.talkUrl\) \{ window\.open\(me\.talkUrl/);
+  // layout: nada passa da tela no celular e no tablet
+  const baseCss = fs.readFileSync(path.join(ROOT, 'public/css/styles.css'), 'utf8');
+  assert.match(baseCss, /@media \(max-width: 1024px\) \{\s*\.topbar-inner \{ flex-wrap: wrap;[^}]*\}\s*\.nav \{ order: 3; flex: 1 0 100%; flex-wrap: wrap;/, 'tablet: menu da equipe em linha própria');
+  assert.match(baseCss, /\.btn \{ white-space: normal; text-align: center; max-width: 100%; \}/, 'celular: botão longo quebra a linha');
+  const evCss = fs.readFileSync(path.join(ROOT, 'public/css/event.css'), 'utf8');
+  assert.match(evCss, /\.ev-nav > \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/, 'só o "Voltar" do topo vai para a direita');
+  assert.doesNotMatch(evCss, /\n  \.ev-back:not\(\.ev-logout\) \{ margin-left: auto; \}/);
   // o calendário e o servidor concordam sobre quais dias têm atividade
   assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');

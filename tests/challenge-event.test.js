@@ -175,12 +175,21 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   assert.equal(me.days[2], 'done');
   assert.equal(me.days[3], 'locked');
   assert.deepEqual(me.extras, []);
+  assert.equal(me.talkUrl, null, 'dia 2 sem conversa extra: nenhum link do Meet');
   assert.equal((await c('GET', '/api/event/p/days/2')).data.submission.score.correct, 2);
 
   // dia seguinte: o dia 2 fica fechado (entregue), o dia 3 abre
   await setToday(3);
   assert.equal((await c('GET', '/api/event/p/days/2')).data.code, 'LOCKED_PAST');
   assert.equal((await c('GET', '/api/event/p/days/3')).status, 200);
+
+  // sala da conversa extra: o link só vem no próprio dia
+  await setToday(4);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'véspera: sem link');
+  await setToday(5);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, 'https://meet.google.com/fqe-dayh-nws', 'no dia: link da sala');
+  await setToday(6);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'dia seguinte: sem link');
 });
 
 test('teste de nivelamento: liberado antes do início, guarda o nível e define a faixa das atividades', async () => {
