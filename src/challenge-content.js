@@ -912,6 +912,47 @@ const TALK_LINKS = {
   17: 'https://meet.google.com/urz-fnap-vqg',
 };
 
+/**
+ * Atividades surpresa (Day 7 = 17/01, Day 14 = 24/01, Day 18 = 28/01), na ordem do material da equipe.
+ * Ficam só no servidor: o participante recebe o texto apenas no próprio dia (em /me); a equipe vê antes.
+ * Cada bloco: texto = parágrafo; { steps } = lista numerada. **trecho** = negrito.
+ */
+const SURPRISES = {
+  7: {
+    number: 1,
+    title: 'Hobby',
+    blocks: [
+      'Todo idioma começa a ganhar vida quando se conecta com aquilo que a gente ama. Portanto, escolha algo que você ame fazer, pode ser desenhar, cozinhar, correr, tocar um instrumento, ler, fotografar, meditar… o que faz o seu coração vibrar.',
+      'Hoje o desafio será dividido em duas partes:',
+      {
+        steps: [
+          '**Tente fazer seu hobby escolhido em inglês.** Exemplo: cozinhar uma lasanha, mas narrando o que estou fazendo em inglês; assistir a um filme em inglês, meditar com um guia conduzindo a meditação em inglês e etc.',
+          'Cada hobby tem seu próprio universo de palavras e expressões que o tornam único. Se você gosta de cozinhar, vai precisar de utensílios, ingredientes e técnicas específicas da cozinha. Se adora música, vai falar de notas, instrumentos, estilos e, caso prefira esportes, termos de movimento e estratégia entram no jogo. Então, após praticar a atividade, **pesquise e escreva 15 palavras ou expressões** ligadas ao seu hobby em inglês.',
+        ],
+      },
+      'Envie no grupo do WhatsApp seu hobby escolhido e as palavras/expressões que você aprendeu.',
+    ],
+  },
+  14: {
+    number: 2,
+    title: 'Tradução',
+    blocks: [
+      'Quais histórias marcaram sua infância? Você já teve medo do bicho papão, homem do saco ou sempre amava ler as revistinhas da turma da Mônica?',
+      'Pois então… os estrangeiros estão perdendo muito por não conhecer essas histórias, vamos ajudá-los.',
+      'Escolha uma história clássica que marcou sua infância e que você possa encontrar facilmente online. Sua missão é traduzi-la para o inglês.',
+      'Calma, se você é nível iniciante, não precisa traduzir a história inteira. Escolha um trecho com pelo menos 200 palavras para passar para o inglês.',
+      'Depois de fazer sua tradução, utilize uma ferramenta de inteligência artificial (como ChatGPT, Gemini, etc.) para corrigi-la. Cole sua tradução e peça para a IA apontar erros gramaticais, de vocabulário e que faça sugestões de estilo.',
+    ],
+  },
+  18: {
+    number: 3,
+    title: 'Música',
+    blocks: [
+      'Ouça suas músicas preferidas, prestando atenção na letra e tente cantar junto. Depois, compartilhe no grupo do WhatsApp quais são seus **5 artistas favoritos**! Mas só vale falantes nativos do inglês. Queremos saber o que você gosta de escutar no dia a dia.',
+    ],
+  },
+};
+
 /** Junta as partes "all" e da faixa: blocos de "all" primeiro, tarefa da faixa (ou de "all"). */
 function tierContent(day, tier) {
   const d = DAYS[day];
@@ -1008,5 +1049,5 @@ function checkSubmission(task, body, tier) {
 }
 
 module.exports = {
-  TIERS, TIER_LABELS, tierOf, DAYS, EXTRAS, TASK_DAYS, TALK_LINKS, extraFor, tierContent, publicDay, publicTask, checkSubmission, words,
+  TIERS, TIER_LABELS, tierOf, DAYS, EXTRAS, TASK_DAYS, TALK_LINKS, SURPRISES, extraFor, tierContent, publicDay, publicTask, checkSubmission, words,
 };

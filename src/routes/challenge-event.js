@@ -252,6 +252,8 @@ participantRouter.get('/me', loadEvent, requireAccount, ah(async (req, res) => {
     extras: Object.entries(days).filter(([, st]) => st === 'missed').map(([n]) => Number(n)),
     // sala da conversa extra: só no próprio dia (nos outros dias o selo fica travado)
     talkUrl: C.TALK_LINKS[req.today] || null,
+    // atividade surpresa: o texto só no próprio dia
+    surprise: C.SURPRISES[req.today] || null,
   });
 }));
 
@@ -595,6 +597,11 @@ const isTalkHost = (user) => Boolean(user && TALK_HOSTS.includes(String(user.use
 staffRouter.get('/talks', ah(async (req, res) => {
   if (!isTalkHost(req.user)) return res.status(403).json({ error: 'Só quem conduz as conversas extras vê as salas.', code: 'FORBIDDEN' });
   res.json({ links: C.TALK_LINKS });
+}));
+
+// ---------- Atividades surpresa: a equipe (administrador e professores) confere o texto antes do dia ----------
+staffRouter.get('/surprises', ah(async (req, res) => {
+  res.json({ surprises: C.SURPRISES });
 }));
 
 // ---------- Liberação de acesso: só o login do davi (administrador) libera quem pagou pelo WhatsApp ----------
