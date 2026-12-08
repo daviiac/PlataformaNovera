@@ -371,6 +371,8 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   assert.match(calHtml, /class="ev-chip ev-chip-talk"><span>🗣️ Conversa extra<\/span>/, 'legenda: conversa extra separada do encontro');
   assert.match(calJs, /setChip\(b, n === 1 \? '📝 Teste de nivelamento' : '👀 Ver atividade'\)/, 'modo equipe: dia 1 com o nome do teste');
   assert.ok(!calJs.includes('Ver o teste'));
+  assert.match(calJs, /n === 1 && \(st\.action === 'open' \|\| st\.action === 'locked'\) \? '📝 Teste de nivelamento'/, 'aluno: dia 1 com o nome do teste');
+  assert.ok(!calJs.includes('Fazer o teste'));
   // o calendário e o servidor concordam sobre quais dias têm atividade
   assert.deepEqual(cal.TASK_DAYS, require('../src/challenge-content').TASK_DAYS);
   assert.deepEqual(cal.dayPlan(21), [], 'dia 21 sem o selo da premiação');

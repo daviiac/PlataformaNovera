@@ -260,7 +260,7 @@
         const st = chipState(me?.days?.[n]);
         b.classList.remove('is-now', 'is-done', 'is-recovered', 'is-missed', 'is-closed', 'is-locked');
         b.classList.add(st.cls);
-        setChip(b, n === 1 && st.action === 'open' ? '📝 Fazer o teste' : (n === 1 && st.action === 'locked' ? '📝 Teste de nivelamento' : st.label));
+        setChip(b, n === 1 && (st.action === 'open' || st.action === 'locked') ? '📝 Teste de nivelamento' : st.label);
       });
       const extras = me?.extras || [];
       $('cal-late-sub').textContent = extras.length ? `Você tem ${extras.length} ${extras.length === 1 ? 'dia' : 'dias'} para recuperar →` : 'Então faça a atividade extra →';
