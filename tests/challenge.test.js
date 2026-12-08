@@ -346,6 +346,14 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   assert.ok(!calJs.includes('15 palavras') && !calJs.includes('artistas favoritos'), 'texto das surpresas não fica no JS público');
   assert.match(calJs, /if \(item\.type === 'surprise' && me\.surprise\) \{ openSurprise\(me\.surprise, cell, false\)/);
   assert.match(calJs, /if \(b\.notice\) \{ body\.append\(richText\('p', 'ev-act-tip', `⚠️ \$\{b\.notice\}`\)\)/, 'aviso dos pontos em destaque');
+  // termos e condições: janela que só fecha com o aceite, uma vez depois da aprovação
+  const calPageHtml = fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8');
+  assert.match(calPageHtml, /id="cal-terms"[\s\S]*Termos e Condições de Participação – Desafio 21 Dias Novera[\s\S]*Premiação:[\s\S]*Política de reembolso:[\s\S]*Regras do evento:[\s\S]*Validação das atividades:[\s\S]*✅ Li e aceito os termos e condições/);
+  assert.match(calJs, /showTerms\(Boolean\(me\) && !me\.termsAccepted\)/);
+  assert.match(calJs, /terms\.addEventListener\('cancel', \(e\) => e\.preventDefault\(\)\)/, 'não fecha no Esc');
+  assert.match(calJs, /Novera\.api\('\/api\/event\/p\/terms', \{ method: 'POST', body: \{ accept: true \} \}\)/);
+  // painel do evento: botão de aprovar a inscrição
+  assert.match(fs.readFileSync(path.join(ROOT, 'views/desafio-painel.js'), 'utf8'), /'✅ Aprovar inscrição'/);
   assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /<dialog class="ev-cal-dialog ev-act" id="cal-surprise"/);
   for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !i.url));
   // encontro, surpresa e conversa extra: travados antes do dia, abertos só no dia, encerrados depois

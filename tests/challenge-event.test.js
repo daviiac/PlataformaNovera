@@ -556,6 +556,33 @@ test('salas das conversas extras: davi e profnovera recebem todas; outra pessoa 
   assert.equal((await c('GET', '/api/event-admin/surprises')).status, 401);
 });
 
+test('termos e condições: só depois da aprovação, uma vez, e o aceite fica gravado com id e nome', async () => {
+  await setToday(2);
+  const { c } = await register('Rafa Moura', 'Ceu#Limpo2027', { keepPending: true });
+  // aguardando a aprovação: ainda não aceita os termos (a tela é a de espera)
+  const early = await c('POST', '/api/event/p/terms', { json: { accept: true } });
+  assert.equal(early.status, 403);
+  assert.equal(early.data.code, 'PENDING_APPROVAL');
+  const { id } = await db.one("SELECT id FROM challenge_participants WHERE name = 'Rafa Moura'");
+  await db.query('UPDATE challenge_participants SET approval_pending = false, approved_at = now() WHERE id = $1', [id]);
+
+  // aprovado: primeiro acesso mostra os termos
+  assert.equal((await c('GET', '/api/event/p/me')).data.termsAccepted, false);
+  assert.equal((await c('POST', '/api/event/p/terms', { json: {} })).status, 400, 'sem o aceite, não grava');
+  assert.equal((await c('POST', '/api/event/p/terms', { json: { accept: true } })).status, 200);
+  assert.equal((await c('GET', '/api/event/p/me')).data.termsAccepted, true, 'depois do aceite, não aparece mais');
+  assert.equal((await c('POST', '/api/event/p/terms', { json: { accept: true } })).status, 200, 'aceitar de novo não duplica');
+  const rows = await db.query('SELECT participant_id, name, terms_version, accepted_at FROM challenge_terms_acceptances WHERE participant_id = $1', [id]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name, 'Rafa Moura');
+  assert.ok(rows[0].terms_version && rows[0].accepted_at);
+  // LGPD: o aceite aparece nos dados do participante e some com a exclusão
+  assert.equal((await c('GET', '/api/event/p/me/data')).data.termos.length, 1);
+  assert.equal((await client()('POST', '/api/event/p/terms', { json: { accept: true } })).status, 401);
+  assert.equal((await c('DELETE', '/api/event/p/me', { json: { password: 'Ceu#Limpo2027' } })).status, 200);
+  assert.equal((await db.query('SELECT 1 FROM challenge_terms_acceptances WHERE participant_id = $1', [id])).length, 0);
+});
+
 test('segurança: microfone liberado só na tela do calendário; pedidos de outro site são recusados', async () => {
   await setToday(2);
   const cal = await client()('GET', '/desafio-calendario');
