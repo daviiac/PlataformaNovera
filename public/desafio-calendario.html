@@ -178,6 +178,31 @@
     <button class="ev-wait-other" type="button" id="cal-wait-other">Não é você? Fazer outra inscrição</button>
   </dialog>
 
+  <!-- Termos e condições: aparecem uma vez, no primeiro acesso depois da liberação (o aceite fica gravado no banco) -->
+  <dialog class="ev-cal-dialog ev-act ev-terms" id="cal-terms" aria-labelledby="cal-terms-title">
+    <div class="ev-cal-dialog-head">
+      <div>
+        <span class="ev-act-kicker">📜 Antes de começar</span>
+        <h2 id="cal-terms-title">Termos e Condições de Participação – Desafio 21 Dias Novera</h2>
+      </div>
+    </div>
+    <div class="ev-act-body">
+      <p class="ev-act-p">Ao realizar sua inscrição e acessar o sistema, você declara estar ciente e de acordo com as seguintes condições:</p>
+      <ol class="ev-act-steps">
+        <li><strong>Premiação:</strong> Caso haja empate e mais de um participante ocupe o 1º, 2º ou 3º lugar, o valor do respectivo prêmio será dividido igualmente entre os participantes que alcançarem a mesma colocação.</li>
+        <li><strong>Política de reembolso:</strong> Após a confirmação da inscrição, não será realizado reembolso do valor pago, independentemente da desistência ou da não participação no evento.</li>
+        <li><strong>Regras do evento:</strong> Todos os participantes devem respeitar integralmente as regras, orientações, prazos e condições estabelecidas pela organização do evento.</li>
+        <li><strong>Validação das atividades:</strong> A pontuação será contabilizada conforme os critérios estabelecidos no regulamento. Atividades incompletas ou realizadas fora das condições determinadas poderão não ser consideradas.</li>
+      </ol>
+      <p class="ev-act-p">Ao prosseguir, você confirma que leu, compreendeu e aceita os termos e condições de participação do Desafio 21 Dias Novera.</p>
+      <p class="ev-auth-error" id="cal-terms-error" role="alert"></p>
+      <div class="ev-wait-actions">
+        <button class="ev-btn ev-btn-glow" type="button" id="cal-terms-accept">✅ Li e aceito os termos e condições</button>
+        <button class="ev-wait-other" type="button" id="cal-terms-logout">Não é você? Sair</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Atividade do dia / atividade extra -->
   <dialog class="ev-cal-dialog ev-act" id="cal-act" aria-labelledby="cal-act-title">
     <div class="ev-cal-dialog-head">

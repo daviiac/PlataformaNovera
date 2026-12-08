@@ -35,7 +35,7 @@
       stat('pessoas inscritas', String(s.total)),
       stat('hoje', todayLabel),
       stat('entregas aguardando avaliação', String(s.pendingReviews)),
-      ...(s.canApprove ? [stat('aguardando liberação', String(s.pendingApprovals))] : []),
+      ...(s.canApprove ? [stat('aguardando aprovação', String(s.pendingApprovals))] : []),
       stat('média de pontos', pts(avg)),
     );
 
@@ -146,7 +146,7 @@
       const li = el('li', 'ev-panel-approve-item');
       const info = el('span', 'ev-panel-approve-info');
       info.append(el('strong', null, p.name), el('span', 'ev-panel-muted', `Inscrição: ${date(p.createdAt)}`));
-      const ok = el('button', 'ev-panel-btn ev-panel-btn-main', '✅ Liberar acesso');
+      const ok = el('button', 'ev-panel-btn ev-panel-btn-main', '✅ Aprovar inscrição');
       ok.type = 'button';
       ok.addEventListener('click', async () => {
         ok.disabled = true;

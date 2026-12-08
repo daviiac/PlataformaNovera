@@ -335,8 +335,39 @@
       paint();
       showLevel(false);
       loadRanking();
+      showTerms(Boolean(me) && !me.termsAccepted);
       return me;
     }
+
+    // ---------- Termos e condições: uma vez, no primeiro acesso depois da liberação ----------
+    const terms = $('cal-terms');
+    terms.addEventListener('cancel', (e) => e.preventDefault()); // não fecha no Esc: só com o aceite
+    // o Chrome às vezes fecha no Esc mesmo assim: sem o aceite, a janela volta
+    terms.addEventListener('close', () => { if (me && !me.termsAccepted) showModal(terms); });
+    function showTerms(show) {
+      if (!show) { if (terms.open) terms.close(); return; }
+      $('cal-terms-error').textContent = '';
+      showModal(terms);
+    }
+    $('cal-terms-accept').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        await Novera.api('/api/event/p/terms', { method: 'POST', body: { accept: true } });
+        me.termsAccepted = true;
+        terms.close();
+        say('✅ Termos aceitos. Bom desafio!');
+      } catch (err) {
+        $('cal-terms-error').textContent = `⚠️ ${err.message}`;
+      } finally { btn.disabled = false; }
+    });
+    $('cal-terms-logout').addEventListener('click', async () => {
+      await Novera.api('/api/event/p/logout', { method: 'POST' }).catch(() => {});
+      me = null;
+      terms.close();
+      await refresh();
+      openAuth();
+    });
 
     // ---------- Aguardando a equipe liberar o acesso (inscrição de quem não é aluno) ----------
     const wait = $('cal-wait');

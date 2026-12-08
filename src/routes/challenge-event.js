@@ -254,7 +254,19 @@ participantRouter.get('/me', loadEvent, requireAccount, ah(async (req, res) => {
     talkUrl: C.TALK_LINKS[req.today] || null,
     // atividade surpresa: o texto só no próprio dia
     surprise: C.SURPRISES[req.today] || null,
+    // termos e condições: aparecem uma vez, no primeiro acesso depois da liberação
+    termsAccepted: Boolean(await db.one('SELECT 1 FROM challenge_terms_acceptances WHERE participant_id = $1 AND terms_version = $2',
+      [req.participant.id, TERMS_VERSION])),
   });
+}));
+
+/** Termos e condições do desafio: grava quem aceitou (id e nome), a versão e a hora. */
+const TERMS_VERSION = '2026-12-08';
+participantRouter.post('/terms', requireParticipant, ah(async (req, res) => {
+  if (req.body?.accept !== true) return res.status(400).json({ error: 'Para continuar, aceite os termos e condições.', code: 'TERMS_REQUIRED' });
+  await db.query(`INSERT INTO challenge_terms_acceptances (participant_id, name, terms_version) VALUES ($1, $2, $3)
+                  ON CONFLICT (participant_id, terms_version) DO NOTHING`, [req.participant.id, req.participant.name, TERMS_VERSION]);
+  res.json({ ok: true });
 }));
 
 /** Nome curto para o ranking: primeiro nome + inicial do sobrenome ("Maria S."). */
@@ -301,8 +313,10 @@ participantRouter.get('/ranking', loadEvent, ah(async (req, res) => {
 participantRouter.get('/me/data', requireAccount, ah(async (req, res) => {
   const p = await db.one('SELECT name, level, consent_at, created_at FROM challenge_participants WHERE id = $1', [req.participant.id]);
   const subs = (await submissionsOf(req.participant.id)).map(publicSubmission);
+  const termos = await db.query('SELECT name, terms_version, accepted_at FROM challenge_terms_acceptances WHERE participant_id = $1 ORDER BY accepted_at',
+    [req.participant.id]);
   res.set('Content-Disposition', 'attachment; filename="meus-dados-desafio-21-dias.json"');
-  res.json({ participante: p, entregas: subs });
+  res.json({ participante: p, entregas: subs, termos });
 }));
 
 /** LGPD: apaga o cadastro, as entregas e os áudios (pede a senha para confirmar). */
