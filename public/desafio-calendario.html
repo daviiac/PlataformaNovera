@@ -190,6 +190,18 @@
     <div class="ev-act-body" id="cal-act-body"></div>
   </dialog>
 
+  <!-- Atividade surpresa: o texto vem do servidor só no próprio dia -->
+  <dialog class="ev-cal-dialog ev-act" id="cal-surprise" aria-labelledby="cal-surprise-title">
+    <div class="ev-cal-dialog-head">
+      <div>
+        <span class="ev-act-kicker" id="cal-surprise-kicker"></span>
+        <h2 id="cal-surprise-title"></h2>
+      </div>
+      <button class="ev-cal-x" type="button" id="cal-surprise-close" aria-label="Fechar">✕</button>
+    </div>
+    <div class="ev-act-body" id="cal-surprise-body"></div>
+  </dialog>
+
   <!-- Lista de dias para recuperar -->
   <dialog class="ev-cal-dialog" id="cal-extras" aria-labelledby="cal-extras-title">
     <div class="ev-cal-dialog-head">

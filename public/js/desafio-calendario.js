@@ -1,7 +1,8 @@
 /* Calendário do Desafio dos 21 dias (tela de teste aberta por "Garantir meu passaporte").
    Botão "Iniciar o evento" (acima do calendário): vídeo de boas-vindas (o administrador envia por aqui).
    Dia 1: teste de nivelamento, liberado desde o cadastro. Outros dias com atividade: abrem só no próprio dia (o servidor decide).
-   Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade + atividade surpresa (só o nome).
+   Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade + atividade surpresa 1, 2 e 3
+   (o texto vem do servidor só no próprio dia, em me.surprise; a equipe confere antes em /api/event-admin/surprises).
    Dias 5, 9, 13 e 17: conversa extra. Encontros, surpresas e conversas ficam travados fora do próprio dia;
    a sala do Meet da conversa extra vem do servidor só no dia (me.talkUrl). davi e profnovera, que conduzem
    as conversas, recebem todas as salas (/api/event-admin/talks) e abrem em qualquer dia.
@@ -109,8 +110,12 @@
     $('cal-open').hidden = false;
     const isAdmin = staff?.role === 'admin';
     const isStaff = isAdmin || staff?.role === 'teacher';
-    // davi e profnovera conduzem as conversas extras: o servidor entrega as salas só para eles (os demais recebem 403)
-    const hostLinks = isStaff ? await Novera.api('/api/event-admin/talks').then((r) => r.links).catch(() => null) : null;
+    // davi e profnovera conduzem as conversas extras: o servidor entrega as salas só para eles (os demais recebem 403).
+    // A equipe também confere o texto das atividades surpresa antes do dia.
+    const [hostLinks, staffSurprises] = isStaff ? await Promise.all([
+      Novera.api('/api/event-admin/talks').then((r) => r.links).catch(() => null),
+      Novera.api('/api/event-admin/surprises').then((r) => r.surprises).catch(() => null),
+    ]) : [null, null];
     const start = event.eventDate;
     const dateOf = (n) => S.addDays(start, n - 1);
 
@@ -210,17 +215,47 @@
       talk: '🗣️ Hoje tem conversa extra! O link da sala chega no grupo do WhatsApp.',
     };
 
+    // ---------- Atividade surpresa (1 no Day 7, 2 no Day 14, 3 no Day 18): o texto vem do servidor ----------
+    const surpriseDialog = $('cal-surprise');
+    $('cal-surprise-close').addEventListener('click', () => surpriseDialog.close());
+    // **trecho** vira negrito (montado com textContent, sem HTML)
+    const richText = (tag, cls, text) => {
+      const node = el(tag, cls);
+      text.split('**').forEach((part, i) => { if (part) node.append(i % 2 ? el('strong', null, part) : part); });
+      return node;
+    };
+    function openSurprise(s, cell, preview) {
+      $('cal-surprise-kicker').textContent = `😮 Atividade surpresa ${s.number} de ${SURPRISE_DAYS.length} · Day ${cell.n} · ${ddmm(cell.date)}`;
+      $('cal-surprise-title').textContent = s.title;
+      const body = $('cal-surprise-body');
+      body.replaceChildren();
+      if (preview) body.append(el('p', 'ev-act-tip', `👀 Modo equipe: abre para os alunos só em ${ddmm(cell.date)}.`));
+      s.blocks.forEach((b) => {
+        if (typeof b === 'string') { body.append(richText('p', 'ev-act-p', b)); return; }
+        const ol = el('ol', 'ev-act-steps');
+        b.steps.forEach((t) => ol.append(richText('li', null, t)));
+        body.append(ol);
+      });
+      showModal(surpriseDialog);
+    }
+
     function onSide(item, cell) {
       const what = SIDE_NAME[item.type];
       const hostUrl = item.type === 'talk' && hostLinks?.[cell.n];
       if (hostUrl) { window.open(hostUrl, '_blank', 'noopener'); return; }
-      if (staffMode) { say(`👀 Modo equipe: ${what} do Day ${cell.n} abre para os alunos só em ${ddmm(cell.date)}.`); return; }
+      if (staffMode) {
+        // a equipe confere o texto da surpresa antes do dia
+        if (item.type === 'surprise' && staffSurprises?.[cell.n]) { openSurprise(staffSurprises[cell.n], cell, true); return; }
+        say(`👀 Modo equipe: ${what} do Day ${cell.n} abre para os alunos só em ${ddmm(cell.date)}.`);
+        return;
+      }
       if (!me) { openAuth(); return; }
       const st = sideState(cell.n, me.today);
       if (st === 'locked') { say(`🔒 Day ${cell.n}: ${what} abre em ${ddmm(cell.date)}, no próprio dia.`); return; }
       if (st === 'closed') { say(`Day ${cell.n}: ${what} já passou.`); return; }
-      // hoje: a conversa extra com sala abre o Google Meet em outra aba
+      // hoje: a conversa extra com sala abre o Google Meet em outra aba; a surpresa abre o texto do dia
       if (item.type === 'talk' && me.talkUrl) { window.open(me.talkUrl, '_blank', 'noopener'); return; }
+      if (item.type === 'surprise' && me.surprise) { openSurprise(me.surprise, cell, false); return; }
       say(SIDE_TODAY[item.type]);
     }
 
@@ -248,7 +283,8 @@
         if (st === 'today' || st === 'host') b.classList.add('is-now');
         const open = host || (st === 'today' && item.type === 'talk' && me?.talkUrl);
         setChip(b, st === 'locked' ? `🔒 ${item.label.replace(/^\S+\s/, '')}` : `${item.label}${open ? ' ↗' : ''}`);
-        b.title = open ? 'Entrar na sala do Google Meet' : '';
+        const reveal = item.type === 'surprise' && ((st === 'today' && me?.surprise) || (staffMode && staffSurprises?.[n]));
+        b.title = open ? 'Entrar na sala do Google Meet' : (reveal ? 'Ver a atividade surpresa' : '');
       });
       taskChips.forEach((b, n) => {
         if (staffMode) {

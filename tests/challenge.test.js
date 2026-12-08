@@ -329,8 +329,18 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
     17: 'https://meet.google.com/urz-fnap-vqg',
   });
   assert.deepEqual(Object.keys(TALK_LINKS).map(Number), cal.TALK_DAYS, 'toda conversa extra tem sala');
+  // atividades surpresa do material da equipe: 1 (Hobby), 2 (Tradução) e 3 (Música), uma em cada dia de surpresa
+  const { SURPRISES } = require('../src/challenge-content');
+  assert.deepEqual(Object.keys(SURPRISES).map(Number), cal.SURPRISE_DAYS);
+  assert.deepEqual(cal.SURPRISE_DAYS.map((n) => [SURPRISES[n].number, SURPRISES[n].title]), [[1, 'Hobby'], [2, 'Tradução'], [3, 'Música']]);
+  assert.match(SURPRISES[7].blocks[2].steps[1], /\*\*pesquise e escreva 15 palavras ou expressões\*\*/);
+  assert.match(SURPRISES[14].blocks.join(' '), /pelo menos 200 palavras/);
+  assert.match(SURPRISES[18].blocks[0], /\*\*5 artistas favoritos\*\*/);
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
   assert.ok(!calJs.includes('meet.google.com'), 'link do Meet não fica no JS público');
+  assert.ok(!calJs.includes('15 palavras') && !calJs.includes('artistas favoritos'), 'texto das surpresas não fica no JS público');
+  assert.match(calJs, /if \(item\.type === 'surprise' && me\.surprise\) \{ openSurprise\(me\.surprise, cell, false\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /<dialog class="ev-cal-dialog ev-act" id="cal-surprise"/);
   for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !i.url));
   // encontro, surpresa e conversa extra: travados antes do dia, abertos só no dia, encerrados depois
   assert.equal(cal.sideState(7, 6), 'locked');
@@ -340,7 +350,7 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   assert.equal(cal.sideState(1, -3), 'locked', 'antes do evento começar');
   assert.match(calJs, /if \(item\.type === 'talk' && me\.talkUrl\) \{ window\.open\(me\.talkUrl/);
   // davi e profnovera: as salas vêm do servidor e abrem em qualquer dia
-  assert.match(calJs, /const hostLinks = isStaff \? await Novera\.api\('\/api\/event-admin\/talks'\)/);
+  assert.match(calJs, /const \[hostLinks, staffSurprises\] = isStaff \? await Promise\.all\(\[\s*Novera\.api\('\/api\/event-admin\/talks'\)/);
   assert.match(calJs, /const hostUrl = item\.type === 'talk' && hostLinks\?\.\[cell\.n\];\s*if \(hostUrl\) \{ window\.open\(hostUrl/);
   // layout: nada passa da tela no celular e no tablet
   const baseCss = fs.readFileSync(path.join(ROOT, 'public/css/styles.css'), 'utf8');

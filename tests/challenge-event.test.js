@@ -190,6 +190,17 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, 'https://meet.google.com/fqe-dayh-nws', 'no dia: link da sala');
   await setToday(6);
   assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'dia seguinte: sem link');
+
+  // atividade surpresa: o texto só no próprio dia, uma por dia e na ordem (1 no Day 7, 2 no 14, 3 no 18)
+  assert.equal((await c('GET', '/api/event/p/me')).data.surprise, null, 'véspera: sem a surpresa');
+  for (const [day, number, title] of [[7, 1, 'Hobby'], [14, 2, 'Tradução'], [18, 3, 'Música']]) {
+    await setToday(day);
+    const s = (await c('GET', '/api/event/p/me')).data.surprise;
+    assert.equal(s.number, number, `Day ${day}: surpresa ${number}`);
+    assert.equal(s.title, title);
+    await setToday(day + 1);
+    assert.equal((await c('GET', '/api/event/p/me')).data.surprise, null, `Day ${day + 1}: sem surpresa`);
+  }
 });
 
 test('teste de nivelamento: liberado antes do início, guarda o nível e define a faixa das atividades', async () => {
@@ -539,6 +550,10 @@ test('salas das conversas extras: davi e profnovera recebem todas; outra pessoa 
   const { c } = await register('Bia Lopes', 'Sol#Nascente2027');
   assert.equal((await c('GET', '/api/event-admin/talks')).status, 401, 'participante do evento não vê as salas');
   assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'Day 2: aluno sem sala');
+  // texto das surpresas: a equipe confere antes do dia; aluno não
+  const surprises = (await (await as('outraprof', PASS_OTHER))('GET', '/api/event-admin/surprises')).data.surprises;
+  assert.deepEqual(Object.keys(surprises).map(Number), [7, 14, 18]);
+  assert.equal((await c('GET', '/api/event-admin/surprises')).status, 401);
 });
 
 test('segurança: microfone liberado só na tela do calendário; pedidos de outro site são recusados', async () => {
