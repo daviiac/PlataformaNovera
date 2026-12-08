@@ -915,8 +915,12 @@ const TALK_LINKS = {
 /**
  * Atividades surpresa (Day 7 = 17/01, Day 14 = 24/01, Day 18 = 28/01), na ordem do material da equipe.
  * Ficam só no servidor: o participante recebe o texto apenas no próprio dia (em /me); a equipe vê antes.
- * Cada bloco: texto = parágrafo; { steps } = lista numerada. **trecho** = negrito.
+ * Cada bloco: texto = parágrafo; { steps } = lista numerada; { notice } = aviso em destaque. **trecho** = negrito.
  */
+// aviso no fim das três surpresas: os pontos só contam com o envio no grupo do WhatsApp do evento
+const SURPRISE_NOTICE = {
+  notice: '**Atenção:** os pontos das atividades surpresa só serão contabilizados se elas forem enviadas no grupo do WhatsApp do Desafio dos 21 dias.',
+};
 const SURPRISES = {
   7: {
     number: 1,
@@ -931,6 +935,7 @@ const SURPRISES = {
         ],
       },
       'Envie no grupo do WhatsApp seu hobby escolhido e as palavras/expressões que você aprendeu.',
+      SURPRISE_NOTICE,
     ],
   },
   14: {
@@ -942,6 +947,8 @@ const SURPRISES = {
       'Escolha uma história clássica que marcou sua infância e que você possa encontrar facilmente online. Sua missão é traduzi-la para o inglês.',
       'Calma, se você é nível iniciante, não precisa traduzir a história inteira. Escolha um trecho com pelo menos 200 palavras para passar para o inglês.',
       'Depois de fazer sua tradução, utilize uma ferramenta de inteligência artificial (como ChatGPT, Gemini, etc.) para corrigi-la. Cole sua tradução e peça para a IA apontar erros gramaticais, de vocabulário e que faça sugestões de estilo.',
+      'Envie no grupo do WhatsApp a foto da sua história/tradução para que valha o ponto de atividade surpresa.',
+      SURPRISE_NOTICE,
     ],
   },
   18: {
@@ -949,6 +956,7 @@ const SURPRISES = {
     title: 'Música',
     blocks: [
       'Ouça suas músicas preferidas, prestando atenção na letra e tente cantar junto. Depois, compartilhe no grupo do WhatsApp quais são seus **5 artistas favoritos**! Mas só vale falantes nativos do inglês. Queremos saber o que você gosta de escutar no dia a dia.',
+      SURPRISE_NOTICE,
     ],
   },
 };

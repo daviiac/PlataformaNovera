@@ -232,6 +232,7 @@
       if (preview) body.append(el('p', 'ev-act-tip', `👀 Modo equipe: abre para os alunos só em ${ddmm(cell.date)}.`));
       s.blocks.forEach((b) => {
         if (typeof b === 'string') { body.append(richText('p', 'ev-act-p', b)); return; }
+        if (b.notice) { body.append(richText('p', 'ev-act-tip', `⚠️ ${b.notice}`)); return; }
         const ol = el('ol', 'ev-act-steps');
         b.steps.forEach((t) => ol.append(richText('li', null, t)));
         body.append(ol);

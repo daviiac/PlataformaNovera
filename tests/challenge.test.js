@@ -336,10 +336,16 @@ test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regra
   assert.match(SURPRISES[7].blocks[2].steps[1], /\*\*pesquise e escreva 15 palavras ou expressões\*\*/);
   assert.match(SURPRISES[14].blocks.join(' '), /pelo menos 200 palavras/);
   assert.match(SURPRISES[18].blocks[0], /\*\*5 artistas favoritos\*\*/);
+  // tradução: termina pedindo a foto no grupo; as três terminam com o aviso dos pontos
+  assert.equal(SURPRISES[14].blocks.at(-2), 'Envie no grupo do WhatsApp a foto da sua história/tradução para que valha o ponto de atividade surpresa.');
+  for (const n of cal.SURPRISE_DAYS) {
+    assert.match(SURPRISES[n].blocks.at(-1).notice, /^\*\*Atenção:\*\* os pontos das atividades surpresa só serão contabilizados se elas forem enviadas no grupo do WhatsApp do Desafio dos 21 dias\.$/, `Day ${n}: aviso dos pontos`);
+  }
   const calJs = fs.readFileSync(path.join(ROOT, 'public/js/desafio-calendario.js'), 'utf8');
   assert.ok(!calJs.includes('meet.google.com'), 'link do Meet não fica no JS público');
   assert.ok(!calJs.includes('15 palavras') && !calJs.includes('artistas favoritos'), 'texto das surpresas não fica no JS público');
   assert.match(calJs, /if \(item\.type === 'surprise' && me\.surprise\) \{ openSurprise\(me\.surprise, cell, false\)/);
+  assert.match(calJs, /if \(b\.notice\) \{ body\.append\(richText\('p', 'ev-act-tip', `⚠️ \$\{b\.notice\}`\)\)/, 'aviso dos pontos em destaque');
   assert.match(fs.readFileSync(path.join(ROOT, 'public/desafio-calendario.html'), 'utf8'), /<dialog class="ev-cal-dialog ev-act" id="cal-surprise"/);
   for (let n = 1; n <= 21; n += 1) assert.ok(cal.dayPlan(n).every((i) => !i.url));
   // encontro, surpresa e conversa extra: travados antes do dia, abertos só no dia, encerrados depois
