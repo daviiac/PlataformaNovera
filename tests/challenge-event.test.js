@@ -183,13 +183,18 @@ test('atividade só no próprio dia (o servidor decide): futuro trancado, passad
   assert.equal((await c('GET', '/api/event/p/days/2')).data.code, 'LOCKED_PAST');
   assert.equal((await c('GET', '/api/event/p/days/3')).status, 200);
 
-  // sala da conversa extra: o link só vem no próprio dia
-  await setToday(4);
-  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'véspera: sem link');
+  // sala da conversa extra: o link só vem no próprio dia (15/01 e 23/01 não têm mais conversa extra)
   await setToday(5);
-  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, 'https://meet.google.com/fqe-dayh-nws', 'no dia: link da sala');
-  await setToday(6);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'dia 5 (15/01): sem conversa extra');
+  await setToday(13);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'dia 13 (23/01): sem conversa extra');
+  await setToday(8);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'véspera: sem link');
+  await setToday(9);
+  assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, 'https://meet.google.com/cfe-wjeh-kon', 'no dia: link da sala');
+  await setToday(10);
   assert.equal((await c('GET', '/api/event/p/me')).data.talkUrl, null, 'dia seguinte: sem link');
+  await setToday(6);
 
   // atividade surpresa: o texto só no próprio dia, uma por dia e na ordem (1 no Day 7, 2 no 14, 3 no 18)
   assert.equal((await c('GET', '/api/event/p/me')).data.surprise, null, 'véspera: sem a surpresa');
