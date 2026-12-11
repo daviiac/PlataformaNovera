@@ -311,23 +311,22 @@ test('Garantir meu passaporte abre o calendário do desafio, no site e no ambien
 
 test('calendário: nivelamento no dia 1, "Iniciar o evento" fora da grade, regras nos outros dias e resultado em 05/02', () => {
   assert.deepEqual(cal.dayPlan(1).map((i) => i.type), ['placement']);
-  for (const n of [2, 3, 4, 8, 10, 11, 12, 15, 16, 19, 20]) {
+  // 15/01 (dia 5) ficou só com a atividade: a conversa extra desse dia saiu
+  for (const n of [2, 3, 4, 5, 8, 10, 11, 12, 15, 16, 19, 20]) {
     assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link'], `dia ${n}: atividade do dia`);
   }
   for (const n of [7, 14, 18]) assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'surprise'], `dia ${n}: atividade + surpresa`);
-  // 15/01, 19/01 e 27/01: atividade + conversa extra; 23/01 (dia 13): encontro + conversa extra
-  for (const n of [5, 9, 17]) {
+  // 19/01 e 27/01: atividade + conversa extra (as de 15/01 e 23/01 saíram)
+  assert.deepEqual(cal.TALK_DAYS, [9, 17]);
+  for (const n of [9, 17]) {
     assert.deepEqual(cal.dayPlan(n).map((i) => i.type), ['link', 'talk'], `dia ${n}: atividade + conversa extra`);
     assert.equal(cal.dayPlan(n)[1].label, '🗣️ Conversa extra');
   }
   assert.deepEqual(cal.dayPlan(6).map((i) => i.type), ['meet'], 'dia 6: encontro');
-  assert.deepEqual(cal.dayPlan(13).map((i) => i.type), ['meet', 'talk'], 'dia 13: encontro + conversa extra');
-  // salas do Meet das conversas extras (15/01, 19/01, 23/01 e 27/01): só no servidor, nunca no calendário público
+  assert.deepEqual(cal.dayPlan(13).map((i) => i.type), ['meet'], 'dia 13 (23/01): só o encontro, sem conversa extra');
+  // salas do Meet das conversas extras (19/01 e 27/01): só no servidor, nunca no calendário público
   const { TALK_LINKS } = require('../src/challenge-content');
-  assert.deepEqual(TALK_LINKS, {
-    5: 'https://meet.google.com/fqe-dayh-nws', 9: 'https://meet.google.com/cfe-wjeh-kon', 13: 'https://meet.google.com/sqe-frph-csx',
-    17: 'https://meet.google.com/urz-fnap-vqg',
-  });
+  assert.deepEqual(TALK_LINKS, { 9: 'https://meet.google.com/cfe-wjeh-kon', 17: 'https://meet.google.com/urz-fnap-vqg' });
   assert.deepEqual(Object.keys(TALK_LINKS).map(Number), cal.TALK_DAYS, 'toda conversa extra tem sala');
   // atividades surpresa do material da equipe: 1 (Hobby), 2 (Tradução) e 3 (Música), uma em cada dia de surpresa
   const { SURPRISES } = require('../src/challenge-content');

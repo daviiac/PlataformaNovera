@@ -3,7 +3,7 @@
    Dia 1: teste de nivelamento, liberado desde o cadastro. Outros dias com atividade: abrem só no próprio dia (o servidor decide).
    Dias 6 e 13: encontro de conversação (só o nome). Dias 7, 14 e 18: atividade + atividade surpresa 1, 2 e 3
    (o texto vem do servidor só no próprio dia, em me.surprise; a equipe confere antes em /api/event-admin/surprises).
-   Dias 5, 9, 13 e 17: conversa extra. Encontros, surpresas e conversas ficam travados fora do próprio dia;
+   Dias 9 e 17: conversa extra. Encontros, surpresas e conversas ficam travados fora do próprio dia;
    a sala do Meet da conversa extra vem do servidor só no dia (me.talkUrl). davi e profnovera, que conduzem
    as conversas, recebem todas as salas (/api/event-admin/talks) e abrem em qualquer dia.
    Dia que passou sem entrega: recupera com uma atividade extra (0,5 ponto).
@@ -15,7 +15,7 @@
   const TOTAL = 21;
   const MEET_DAYS = [6, 13];
   const SURPRISE_DAYS = [7, 14, 18];
-  const TALK_DAYS = [5, 9, 13, 17]; // conversa extra, além do que o dia já tem (15/01, 19/01, 23/01 e 27/01)
+  const TALK_DAYS = [9, 17]; // conversa extra, além do que o dia já tem (19/01 e 27/01)
   const TASK_DAYS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
   const RESULT_OFFSET = 25; // 11/01 + 25 dias = 05/02
   /** Depois da inscrição: WhatsApp da Novera com a mensagem pronta para garantir o passaporte. */
